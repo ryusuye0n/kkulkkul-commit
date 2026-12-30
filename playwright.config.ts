@@ -11,7 +11,6 @@ export default defineConfig({
     command: 'npm run build:site && npx vite preview --config site/vite.config.ts --strictPort',
     url: 'http://localhost:4173',
     env: {
-      VITE_LOGIN_SERVER: 'https://login.test/',
       VITE_GITHUB_CLIENT_ID: 'test-client',
       VITE_GITHUB_APP: 'test-app',
     },

@@ -6,7 +6,7 @@
     "src/**/*.ts",
     "scripts/pr-rules.ts",
     "site/{github,josa,plan}.ts",
-    "worker/*.ts",
+    "api/*.ts",
     "!src/pigs.ts"
   ],
   "coverageAnalysis": "perTest",

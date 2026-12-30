@@ -110,7 +110,7 @@ async function fakeGitHub(page: Page, { canWrite = true, me = 'me' } = {}) {
     back.search = `?code=abc&state=${query.get('state')}`
     return route.fulfill({ status: 302, headers: { location: back.href } })
   })
-  await page.route('https://login.test/', (route) =>
+  await page.route(`${SITE}api/login`, (route) =>
     route.fulfill({ headers: CORS, json: { token: 'secret' } }),
   )
   const file = (text: string) => ({ sha: '1', content: Buffer.from(text).toString('base64') })

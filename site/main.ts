@@ -43,12 +43,8 @@ import {
   toYaml,
 } from './plan.ts'
 
-const {
-  VITE_LOGIN_SERVER: loginServer,
-  VITE_GITHUB_CLIENT_ID: clientId,
-  VITE_GITHUB_APP: app,
-} = import.meta.env
-const canLogin = Boolean(loginServer && clientId && app)
+const { VITE_GITHUB_CLIENT_ID: clientId, VITE_GITHUB_APP: app } = import.meta.env
+const canLogin = Boolean(clientId && app)
 
 const HOME = new URL('./', location.href.split('?')[0]).href
 const today = seasonOf(createClock()(new Date()).day)
@@ -459,7 +455,7 @@ async function openSavingAgain(query: URLSearchParams, { state, verifier }: Pend
   }
   showSaving('로그인하고 있어요.')
   try {
-    token = await finishLogin(loginServer ?? '', code, verifier)
+    token = await finishLogin(`${HOME}api/login`, code, verifier)
   } catch (error) {
     return showProblem(error)
   }

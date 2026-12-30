@@ -2,11 +2,9 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
-const loginServer = process.env.VITE_LOGIN_SERVER
 
 export default defineConfig({
   root: at('.'),
-  // GitHub Pages에서는 /kkulkkul-commit/ 아래에 올라간다.
   base: './',
   resolve: { alias: [{ find: /^\.\/glyphs\.ts$/, replacement: at('glyphs.ts') }] },
   build: { outDir: at('../dist/site'), emptyOutDir: true, assetsInlineLimit: 0 },
@@ -15,8 +13,6 @@ export default defineConfig({
       name: 'content-security-policy',
       apply: 'build',
       transformIndexHtml: () => {
-        const connect = ['https://raw.githubusercontent.com', 'https://api.github.com']
-        if (loginServer) connect.push(new URL(loginServer).origin)
         const rules = [
           "default-src 'none'",
           "script-src 'self'",
@@ -24,7 +20,7 @@ export default defineConfig({
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self'",
           "img-src 'self' data:",
-          `connect-src ${connect.join(' ')}`,
+          "connect-src 'self' https://raw.githubusercontent.com https://api.github.com",
           "base-uri 'none'",
           "form-action 'self'",
         ]

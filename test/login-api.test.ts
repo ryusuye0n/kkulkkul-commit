@@ -1,20 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import worker from '../worker/login.ts'
+import { POST } from '../api/login.ts'
 
-const env = {
-  SITE_ORIGIN: 'https://site.test',
-  GITHUB_CLIENT_ID: 'client',
-  GITHUB_CLIENT_SECRET: 'secret',
-}
+const SITE = 'https://site.test'
 const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
-beforeEach(() => vi.stubGlobal('fetch', fetcher))
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetcher)
+  vi.stubEnv('VITE_GITHUB_CLIENT_ID', 'client')
+  vi.stubEnv('GITHUB_CLIENT_SECRET', 'secret')
+})
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   fetcher.mockReset()
 })
 
-const ask = (body: string | undefined, { method = 'POST', origin = env.SITE_ORIGIN } = {}) =>
-  worker.fetch(new Request('https://login.test/', { method, headers: { origin }, body }), env)
+const ask = (body: string, origin: string | undefined = SITE) =>
+  POST(
+    new Request(`${SITE}/api/login`, {
+      method: 'POST',
+      headers: { host: 'site.test', ...(origin && { origin }) },
+      body,
+    }),
+  )
 const good = JSON.stringify({ code: 'a1-_', verifier: 'v' })
 
 describe('로그인 서버', () => {
@@ -23,7 +30,6 @@ describe('로그인 서버', () => {
     const response = await ask(good)
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ token: 't' })
-    expect(response.headers.get('access-control-allow-origin')).toBe(env.SITE_ORIGIN)
     expect(response.headers.get('cache-control')).toBe('no-store')
     const [url, init] = fetcher.mock.lastCall ?? []
     expect(url).toBe('https://github.com/login/oauth/access_token')
@@ -39,25 +45,13 @@ describe('로그인 서버', () => {
     })
   })
 
-  it('다른 사이트의 요청은 받지 않는다', async () => {
-    const response = await ask(good, { origin: 'https://evil.test' })
-    expect(response.status).toBe(403)
-    expect(response.headers.has('access-control-allow-origin')).toBe(false)
-    expect(fetcher).not.toHaveBeenCalled()
-  })
-
-  it('브라우저의 사전 확인에 답하고, POST만 받는다', async () => {
-    const response = await ask(undefined, { method: 'OPTIONS' })
-    expect(response.status).toBe(204)
-    expect(Object.fromEntries(response.headers)).toMatchObject({
-      'access-control-allow-origin': env.SITE_ORIGIN,
-      'access-control-allow-headers': 'content-type',
-      'access-control-allow-methods': 'POST',
-      vary: 'origin',
-    })
-    expect((await ask(undefined, { method: 'GET' })).status).toBe(405)
-    expect(fetcher).not.toHaveBeenCalled()
-  })
+  it.each(['https://evil.test', 'http://site.test', 'https://site.test.evil.test', ''])(
+    '다른 사이트(%s)의 요청은 받지 않는다',
+    async (origin) => {
+      expect((await ask(good, origin)).status).toBe(403)
+      expect(fetcher).not.toHaveBeenCalled()
+    },
+  )
 
   it.each([
     '',

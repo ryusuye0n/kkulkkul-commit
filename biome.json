@@ -13,7 +13,7 @@
       "scripts/**",
       "e2e/**",
       "site/**",
-      "worker/*.ts",
+      "api/*.ts",
       "!site/public",
       "*.ts",
       "*.json",
