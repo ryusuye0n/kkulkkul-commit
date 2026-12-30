@@ -15,12 +15,37 @@ export interface FarmPig {
   remaining: number
   metOn: string | null
   state: PigState
+  together: Together
+}
+
+/** 돼지와 함께한 기록. 언어 돼지는 그 언어 커밋을, 나머지는 만난 날부터의 커밋을 센다. */
+export interface Together {
+  commits: number
+  /** 하루에 가장 많이 커밋한 수 */
+  bestDay: number
 }
 
 export interface FarmOptions {
   met?: MetDays
   now?: Date
   timeZone?: string
+}
+
+function countTogether(
+  commits: readonly { day: string; languages: readonly string[] }[],
+  { language }: Pig,
+  metOn: string | null,
+): Together {
+  const days = new Map<string, number>()
+  for (const { day, languages } of commits) {
+    const isTogether = language ? languages.includes(language) : metOn !== null && day >= metOn
+    if (isTogether) days.set(day, (days.get(day) ?? 0) + 1)
+  }
+  const counts = [...days.values()]
+  return {
+    commits: counts.reduce((sum, count) => sum + count, 0),
+    bestDay: Math.max(0, ...counts),
+  }
 }
 
 export function buildFarm(
@@ -30,6 +55,10 @@ export function buildFarm(
   const clock = createClock(timeZone)
   const progress = measureProgress(activity, clock, now)
   const stateOf = createStateOf(activity, clock, now)
+  const commits = activity.commits.map(({ date, languages }) => ({
+    day: clock(date).day,
+    languages,
+  }))
   return PIGS.map((pig) => {
     const { value, metOn: found } = progress.get(pig.slug) ?? { value: 0, metOn: null }
     // 레포를 지우거나 비율이 내려가도 한 번 만난 돼지는 떠나지 않는다.
@@ -41,6 +70,7 @@ export function buildFarm(
       remaining: metOn === null ? pig.need - value : 0,
       metOn,
       state: stateOf(pig),
+      together: countTogether(commits, pig, metOn),
     }
   })
 }
