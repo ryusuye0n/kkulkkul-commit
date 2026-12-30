@@ -6,6 +6,7 @@ import {
   checkTitle,
   type ParsedTitle,
   parseTitle,
+  TYPES,
 } from '../scripts/pr-rules'
 
 const title = (type: ParsedTitle['type'], issue: number): ParsedTitle => ({
@@ -76,6 +77,29 @@ describe('checkTitle', () => {
     const problems = checkTitle('[feat] add daeun calculation - #1')
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('한국어')
+  })
+
+  it('설명 앞뒤에 공백이 있으면 실패한다', () => {
+    expect(checkTitle('[feat]  대운 계산 추가 - #1')).toEqual(['제목의 설명 앞뒤에 공백이 있다'])
+    expect(checkTitle('[feat] 대운 계산 추가  - #1')).toEqual(['제목의 설명 앞뒤에 공백이 있다'])
+  })
+
+  it('무엇이 틀렸는지 제목과 커밋을 구분해 알려 준다', () => {
+    expect(checkTitle('[feat] 추가. - #1')[0]).toMatch(/^제목의 설명이 마침표로/)
+    expect(checkCommit('feat: 추가.')[0]).toMatch(/^커밋의 설명이 마침표로/)
+  })
+
+  it.each(TYPES)('%s 타입을 제목, 브랜치, 커밋에서 모두 받아들인다', (type) => {
+    expect(checkTitle(`[${type}] 설명 - #1`)).toEqual([])
+    expect(checkBranch(`${type}/1-name`, title(type, 1))).toEqual([])
+    expect(checkCommit(`${type}: 설명`)).toEqual([])
+  })
+
+  it('형식이 틀리면 쓸 수 있는 type을 알려 준다', () => {
+    const list = 'feat, fix, docs, chore, refactor, test'
+    expect(checkTitle('설명')[0]).toContain(list)
+    expect(checkCommit('설명')[0]).toContain(list)
+    expect(checkBranch('main', null)[0]).toContain('현재: `main`')
   })
 
   it('여러 위반은 모두 알려 준다', () => {
@@ -160,6 +184,17 @@ describe('checkCommit', () => {
     expect(checkCommit('feat: add daeun')).toHaveLength(1)
   })
 
+  it('끝의 줄바꿈과 CRLF는 본문으로 보지 않는다', () => {
+    expect(checkCommit('feat: 대운 계산 추가\r\n')).toEqual([])
+    expect(checkCommit('feat: 추가\r\n\r\n본문')).toEqual([
+      '커밋 본문을 쓰지 않는다. 제목 한 줄만 쓴다',
+    ])
+  })
+
+  it('빈 메시지는 형식 위반 하나로 알려 준다', () => {
+    expect(checkCommit('')).toHaveLength(1)
+  })
+
   it('본문이 있으면 실패한다', () => {
     const problems = checkCommit('feat: 대운 계산 추가\n\n자세한 설명')
     expect(problems).toHaveLength(1)
@@ -208,6 +243,40 @@ describe('checkBody', () => {
 
   it('이모지 뒤 변형 선택자가 없어도 같은 제목으로 본다', () => {
     expect(checkBody(validBody(3).replaceAll('️', ''), 3)).toEqual([])
+  })
+
+  it('줄 앞뒤 공백은 무시한다', () => {
+    const body = validBody(3).replace('## 📸 결과물', '  ## 📸 결과물 ')
+    expect(
+      checkBody(body.replace('- 이슈 번호: closes #3', '  - 이슈 번호: closes #3 '), 3),
+    ).toEqual([])
+  })
+
+  it('두 자리 이슈 번호도 끝까지 읽는다', () => {
+    expect(checkBody(validBody(12), 12)).toEqual([])
+    expect(checkBody(validBody(12), 1)).toHaveLength(1)
+  })
+
+  it('이슈 번호 뒤에 다른 글자가 붙으면 실패한다', () => {
+    expect(checkBody(validBody('3번'), 3)).toHaveLength(1)
+    expect(checkBody(validBody('3, #4'), 3)).toHaveLength(1)
+  })
+
+  it('템플릿 문구가 남아도 실제 내용이 함께 있으면 통과한다', () => {
+    const body = validBody(3).replace('해당 없음', '(스크린샷)\n카드 이미지')
+    expect(checkBody(body, 3)).toEqual([])
+  })
+
+  it('공백만 있는 섹션은 빈 것으로 본다', () => {
+    expect(checkBody(validBody(3).replace('해당 없음', '   '), 3)).toHaveLength(1)
+  })
+
+  it('중복된 섹션의 내용은 앞 섹션에 섞지 않는다', () => {
+    const body = validBody(3).replace('해당 없음\n', '\n## 📸 결과물\n두 번째에만 쓴 내용\n')
+    expect(checkBody(body, 3)).toEqual([
+      '`## 📸 결과물` 섹션이 두 번 있다',
+      '`## 📸 결과물` 섹션이 비어 있거나 템플릿 문구 그대로다',
+    ])
   })
 
   it('본문에 다른 내용이 더 있어도 통과한다', () => {
@@ -259,7 +328,9 @@ describe('checkBody', () => {
 
   it('이슈 번호 줄이 없으면 실패한다', () => {
     const body = validBody(3).replace('- 이슈 번호: closes #3\n', '- 링크 없음\n')
-    expect(checkBody(body, 3)).toHaveLength(1)
+    expect(checkBody(body, 3)).toEqual([
+      '관련 링크에 `- 이슈 번호: closes #번호` 줄이 정확히 하나 있어야 한다',
+    ])
   })
 
   it('이슈 번호 줄이 둘 이상이면 실패한다', () => {
