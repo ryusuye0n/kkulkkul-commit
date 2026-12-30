@@ -1,7 +1,7 @@
 // 프로필 README에서 정해진 표시 사이만 고쳐, 켠 그림은 넣고 끈 그림은 뺀다.
 import type { Visibility } from './visibility.ts'
 
-export const SITE_URL = 'https://ryusuye0n.github.io/kkulkkul-commit/'
+export const SITE_URL = 'https://kkulkkul-commit.vercel.app/'
 export const START = '<!-- kkulkkul:start -->'
 export const END = '<!-- kkulkkul:end -->'
 

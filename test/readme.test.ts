@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { END, fillReadme, START } from '../src/readme.ts'
 
 const both = { card: true, farm: true }
-const link = 'https://ryusuye0n.github.io/kkulkkul-commit/?user=me'
+const link = 'https://kkulkkul-commit.vercel.app/?user=me'
 const farm = `<a href="${link}"><img src="kkulkkul/farm.svg" width="100%" alt="꿀꿀커밋 돼지 농장"></a>`
 const card = `<a href="${link}"><img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드"></a>`
 
