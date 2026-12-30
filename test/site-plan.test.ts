@@ -3,6 +3,7 @@ import { withSubject } from '../site/josa.ts'
 import {
   isAuto,
   isChanged,
+  mergeSettings,
   pickAutomatically,
   startPlan,
   togglePig,
@@ -119,5 +120,32 @@ describe('고른 것을 설정으로 바꾸기', () => {
       card: '끄기',
       farm: '켜기',
     })
+  })
+})
+
+describe('그사이 바뀐 pigs.yml에 합치기', () => {
+  const before = { pig: 'Dart', name: '옛날', card: '켜기', farm: '켜기', max: '3', pigs: ['Dart'] }
+
+  it('사이트에서 바꾼 항목만 얹고 나머지는 지금 파일을 따른다', () => {
+    const latest = { pig: 'Go', name: '새 이름', intro: '안녕', farm: '끄기', max: '5' }
+    expect(mergeSettings(latest, before, { ...before, background: '겨울' })).toEqual({
+      ...latest,
+      background: '겨울',
+    })
+    expect(mergeSettings(latest, before, before)).toEqual(latest)
+    expect(mergeSettings(latest, before, { ...before, pig: undefined, card: '끄기' })).toEqual({
+      ...latest,
+      pig: undefined,
+      card: '끄기',
+    })
+  })
+
+  it('돼지를 바꾸면 마릿수와 남은 자리 설정도 함께 바꾼다', () => {
+    const latest = { max: '5', rest: '최근에 쓴 언어', pigs: ['Go'] }
+    const picked = { max: '3', rest: '비워두기', pigs: ['Go', 'Dart', 'C'] }
+    expect(mergeSettings(latest, before, { ...before, ...picked })).toMatchObject(picked)
+    expect(mergeSettings(latest, before, { ...before, max: undefined, pigs: undefined })).toEqual(
+      {},
+    )
   })
 })
