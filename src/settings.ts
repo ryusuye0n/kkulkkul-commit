@@ -68,3 +68,21 @@ export function parseSettings(text: string): Settings {
   if (pigs.length > 0) settings.pigs = pigs
   return settings
 }
+
+/** 다시 읽었을 때 같은 값이 되도록 필요할 때만 따옴표를 붙인다. */
+function writeValue(value: string): string {
+  const text = value.replace(/\s+/g, ' ').trim()
+  const candidates = [text, `"${text}"`, `'${text}'`]
+  return candidates.find((candidate) => readValue(candidate) === text) ?? text.replaceAll('#', '')
+}
+
+/** parseSettings로 읽을 수 있는 pigs.yml 내용을 만든다. */
+export function formatSettings(settings: Settings): string {
+  const lines = Object.entries(KEYS).flatMap(([key, name]) => {
+    const value = settings[name]
+    return value === undefined ? [] : [`${key}: ${writeValue(value)}`]
+  })
+  const pigs = (settings.pigs ?? []).map((pig) => `  - ${writeValue(pig)}`)
+  if (pigs.length > 0) lines.push(`${LIST_KEY}:`, ...pigs)
+  return `${lines.join('\n')}\n`
+}
