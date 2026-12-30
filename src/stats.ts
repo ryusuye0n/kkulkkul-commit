@@ -27,13 +27,13 @@ const DAWN_SHARE = 0.25
 
 /** 99점이 되는 양. 처음에는 빨리 오르고 뒤로 갈수록 천천히 오른다. */
 const FULL = {
-  commits: 2000,
-  days: 300,
-  streak: 60,
-  solved: 500,
-  teamwork: 700,
-  languages: 8,
-  deletions: 50_000,
+  commits: 4000,
+  days: 350,
+  streak: 150,
+  solved: 1500,
+  teamwork: 2000,
+  languages: 15,
+  deletions: 200_000,
 }
 
 const TYPE_OF: Readonly<Record<StatName, DeveloperType>> = {

@@ -29,10 +29,10 @@ describe('능력치', () => {
     expect(ability).toMatchObject({ overall: 0, type: '새싹' })
   })
 
-  it('먹성은 최근 1년 커밋 수로 오르고 2,000개면 99점이다', () => {
-    expect(stats({ commits: many(500) }).먹성).toBe(50)
-    expect(stats({ commits: many(2000) }).먹성).toBe(99)
-    expect(stats({ commits: many(3000) }).먹성).toBe(99)
+  it('먹성은 최근 1년 커밋 수로 오르고 4,000개면 99점이다', () => {
+    expect(stats({ commits: many(1000) }).먹성).toBe(50)
+    expect(stats({ commits: many(4000) }).먹성).toBe(99)
+    expect(stats({ commits: many(6000) }).먹성).toBe(99)
   })
 
   it('1년이 지난 커밋은 세지 않는다', () => {
@@ -41,21 +41,23 @@ describe('능력치', () => {
   })
 
   it('꾸준함은 커밋한 날과 연속 기록을 7대 3으로 섞는다', () => {
-    expect(stats({ commits: daily('2026-03-07', 300) }).꾸준함).toBe(99)
-    // 연속 60일이면 연속 기록은 만점이다.
-    expect(stats({ commits: daily('2026-11-02', 60) }).꾸준함).toBe(61)
+    expect(stats({ commits: daily('2026-01-16', 350) }).꾸준함).toBe(99)
+    expect(stats({ commits: daily('2026-11-02', 60) }).꾸준함).toBe(47)
     const everyOther = repeat(60, (index) => commit(addDays('2026-08-01', index * 2)))
-    expect(stats({ commits: everyOther }).꾸준함).toBe(35)
-    expect(stats({ commits: many(60) }).꾸준함).toBe(8)
+    expect(stats({ commits: everyOther }).꾸준함).toBe(31)
+    expect(stats({ commits: many(60) }).꾸준함).toBe(6)
   })
 
   it('중간에 하루 쉬어도 가장 긴 연속 기록을 쓴다', () => {
     const commits = [...daily('2026-10-01', 15), ...daily('2026-10-17', 5)]
-    expect(stats({ commits }).꾸준함).toBe(33)
+    expect(stats({ commits }).꾸준함).toBe(26)
   })
 
   it('해결력은 fix 커밋과 최근 1년에 닫은 이슈를 더한다', () => {
-    const commits = [...many(75, { title: 'fix: 오류 수정' }), ...many(10, { title: 'feat: 추가' })]
+    const commits = [
+      ...many(325, { title: 'fix: 오류 수정' }),
+      ...many(10, { title: 'feat: 추가' }),
+    ]
     const issues = [
       ...repeat(50, () => closed('2026-05-01')),
       ...repeat(50, () => closed('2025-05-01')),
@@ -70,13 +72,13 @@ describe('능력치', () => {
       ...repeat(50, () => merged('2025-05-01')),
       ...repeat(50, () => merged(null)),
     ]
-    expect(stats({ pullRequests, reviews: [{ year: 2026, count: 100 }] }).협동심).toBe(50)
+    expect(stats({ pullRequests, reviews: [{ year: 2026, count: 425 }] }).협동심).toBe(50)
   })
 
   it('지난해 리뷰는 최근 1년에 걸친 만큼만 센다', () => {
     const reviews = [
       { year: 2026, count: 0 },
-      { year: 2025, count: 700 },
+      { year: 2025, count: 2000 },
       { year: 2024, count: 9000 },
     ]
     expect(stats({ reviews }, new Date(seoul('2026-01-01'))).협동심).toBe(99)
@@ -89,16 +91,16 @@ describe('능력치', () => {
       ...many(10, { languages: ['Dart', 'Java'] }),
       ...many(9, { languages: ['PHP'] }),
     ]
-    expect(stats({ commits }).잡식성).toBe(50)
+    expect(stats({ commits }).잡식성).toBe(36)
   })
 
   it('청소력은 지운 줄 수로 오른다', () => {
-    expect(stats({ commits: many(2, { deletions: 6250 }) }).청소력).toBe(50)
+    expect(stats({ commits: many(2, { deletions: 25_000 }) }).청소력).toBe(50)
   })
 
   it('종합 점수는 여섯 개의 평균이고, 가장 높은 능력치를 고른다', () => {
-    const ability = measure({ commits: many(2000, { deletions: 25 }) })
-    expect(ability.stats).toMatchObject({ 먹성: 99, 꾸준함: 8, 청소력: 99 })
+    const ability = measure({ commits: many(4000, { deletions: 50 }) })
+    expect(ability.stats).toMatchObject({ 먹성: 99, 꾸준함: 6, 청소력: 99 })
     expect(ability).toMatchObject({ overall: 34, best: '먹성' })
   })
 })
