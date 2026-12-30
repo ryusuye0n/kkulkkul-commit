@@ -1,0 +1,8 @@
+name = "kkulkkul-login"
+main = "login.ts"
+compatibility_date = "2026-12-01"
+
+# 비밀 키(GITHUB_CLIENT_SECRET)는 여기에 적지 않고 `npx wrangler secret put`으로 넣는다.
+[vars]
+SITE_ORIGIN = "https://ryusuye0n.github.io"
+GITHUB_CLIENT_ID = ""
