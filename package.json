@@ -15,7 +15,8 @@
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "check:pr": "node scripts/check-pr.ts",
-    "build:glyphs": "node scripts/build-glyphs.ts"
+    "build:glyphs": "node scripts/build-glyphs.ts",
+    "activity": "node scripts/print-activity.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
