@@ -41,6 +41,14 @@ describe('돼지 그림', () => {
     expect([...flipped.keys()].sort()).toEqual([...drawPig(kotlin).keys()].sort())
   })
 
+  it('글자가 없는 돼지는 왼쪽을 봐도 소품이 제자리에 있다', () => {
+    const plain = PIGS.filter((pig) => !pig.lettering)
+    expect(plain).toHaveLength(61)
+    for (const pig of plain) {
+      expect(drawPig(pig, { flipLettering: true }), pig.name).toEqual(drawPig(pig))
+    }
+  })
+
   it('실루엣은 한 가지 색만 쓴다', () => {
     expect(pixelsToSvg(drawPig(kotlin), '#67738a').match(/<path/g)).toHaveLength(1)
   })
