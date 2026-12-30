@@ -10,7 +10,7 @@ import { readBackground, seasonOf } from './farm-scenery.ts'
 import { drawFarm } from './farm-view.ts'
 import { PIGS } from './pigs.ts'
 import { buildCard } from './profile.ts'
-import { fillReadme } from './readme.ts'
+import { fillReadme, SITE_URL } from './readme.ts'
 import { formatRecord, RECORD_FILE } from './record.ts'
 import { parseSettings } from './settings.ts'
 import { readVisibility } from './visibility.ts'
@@ -21,8 +21,8 @@ export const OUTPUT_FOLDER = 'kkulkkul'
 const MET_FILE = 'met.json'
 const README = 'README.md'
 /** 도감이 사이트로 옮겨 가기 전에 만들던 파일 */
+const OLD_DEX = 'DEX.md'
 const OLD_FILES = [
-  'DEX.md',
   ...PIGS.flatMap(({ slug }) => [`tiles/${slug}.svg`, `pigs/${slug}.md`, `pigs/${slug}.svg`]),
 ]
 
@@ -109,6 +109,11 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
 
   const filled = readme === undefined ? undefined : fillReadme(readme, login, visible)
   const stale = [...OLD_FILES]
+  // README에 예전 도감 링크가 남아 있으면 지우지 않고 사이트로 안내한다.
+  if (filled?.includes(`${OUTPUT_FOLDER}/${OLD_DEX}`)) {
+    files.set(OLD_DEX, `[${login}의 돼지 도감 보기](${SITE_URL}?user=${login})`)
+    warn(`도감이 사이트로 옮겨 갔다. README의 링크를 ${SITE_URL}?user=${login}으로 바꾼다`)
+  } else stale.push(OLD_DEX)
   for (const [name, isVisible] of Object.entries(visible)) {
     const file = `${name}.svg`
     if (isVisible) continue

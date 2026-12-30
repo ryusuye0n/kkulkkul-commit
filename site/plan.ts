@@ -85,3 +85,25 @@ export const toYaml = (record: DexRecord, plan: Plan): string =>
 
 export const isChanged = (record: DexRecord, plan: Plan): boolean =>
   toYaml(record, plan) !== toYaml(record, startPlan(record))
+
+/**
+ * 사이트에서 바꾼 항목만 지금 pigs.yml 위에 얹는다. 그사이 직접 고친 설정을 지우지 않는다.
+ * before는 마지막으로 저장된 상태, after는 지금 고른 상태다.
+ */
+export function mergeSettings(latest: Settings, before: Settings, after: Settings): Settings {
+  const isSame = (...names: (keyof Settings)[]) =>
+    names.every((name) => String(before[name]) === String(after[name]))
+  const pick = <K extends keyof Settings>(...names: K[]): Pick<Settings, K> => {
+    const source = isSame(...names) ? latest : after
+    return Object.fromEntries(names.map((name) => [name, source[name]])) as Pick<Settings, K>
+  }
+  return {
+    ...latest,
+    ...pick('pig'),
+    ...pick('card'),
+    ...pick('farm'),
+    ...pick('background'),
+    // 이 셋은 함께 있어야 고른 돼지만 나온다.
+    ...pick('max', 'rest', 'pigs'),
+  }
+}

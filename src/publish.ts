@@ -1,7 +1,7 @@
 // 바뀐 파일이 있을 때만 커밋하고 올린다.
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { AUTO_COMMIT_TITLE } from './activity.ts'
+import { AUTO_COMMIT_TITLE } from './commit-titles.ts'
 
 const run = promisify(execFile)
 

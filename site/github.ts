@@ -1,9 +1,10 @@
 // GitHub으로 로그인하고 프로필 레포의 pigs.yml을 저장한다. 토큰은 메모리에만 두어 창을 닫으면 사라진다.
+import { SETTINGS_COMMIT_TITLE } from '../src/commit-titles.ts'
 import { type DexRecord, parseRecord, RECORD_FILE } from '../src/record.ts'
+import { formatSettings, parseSettings, type Settings } from '../src/settings.ts'
 
 const API = 'https://api.github.com'
 const SETTINGS_FILE = 'pigs.yml'
-const COMMIT_TITLE = 'chore: 꿀꿀커밋 설정 변경'
 
 export type SaveProblem = '로그인' | '다른 사람' | '설치' | '충돌' | '오류'
 
@@ -92,8 +93,12 @@ async function readFile(token: string, login: string, path: string) {
   return { sha, text: decode(content) } satisfies StoredFile
 }
 
-/** 저장했으면 true, 이미 같은 내용이면 false다. */
-export async function saveSettings(token: string, login: string, text: string): Promise<boolean> {
+/** 지금 pigs.yml의 설정을 change로 바꿔 저장하고, 저장된 설정을 돌려준다. */
+export async function saveSettings(
+  token: string,
+  login: string,
+  change: (latest: Settings) => Settings,
+): Promise<Settings> {
   const user = await call(token, '/user')
   if (user.status === 401) throw new SaveError('로그인')
   if (!user.ok) throw new SaveError('오류')
@@ -103,12 +108,20 @@ export async function saveSettings(token: string, login: string, text: string): 
   // 읽고 쓰는 사이에 다른 커밋이 올라오면 한 번만 다시 한다.
   for (let attempt = 0; attempt < 2; attempt++) {
     const file = await readFile(token, login, SETTINGS_FILE)
-    if (file?.text === text) return false
+    const latest = parseSettings(file?.text ?? '')
+    const settings = change(latest)
+    const text = formatSettings(settings)
+    // 바뀐 것이 없으면 직접 적은 설명까지 그대로 둔다.
+    if (file && formatSettings(latest) === text) return settings
     const response = await call(token, `/repos/${login}/${login}/contents/${SETTINGS_FILE}`, {
       method: 'PUT',
-      body: JSON.stringify({ message: COMMIT_TITLE, content: encode(text), sha: file?.sha }),
+      body: JSON.stringify({
+        message: SETTINGS_COMMIT_TITLE,
+        content: encode(text),
+        sha: file?.sha,
+      }),
     })
-    if (response.ok) return true
+    if (response.ok) return settings
     if (response.status === 401) throw new SaveError('로그인')
     // 앱을 프로필 레포에 설치하지 않으면 쓰기만 막힌다.
     if (response.status === 403 || response.status === 404) throw new SaveError('설치')
@@ -119,6 +132,8 @@ export async function saveSettings(token: string, login: string, text: string): 
 
 export interface WaitOptions {
   isDone: (record: DexRecord) => boolean
+  /** 그만 기다리게 한다. */
+  signal?: AbortSignal
   tries?: number
   pause?: () => Promise<void>
 }
@@ -129,10 +144,11 @@ const pauseFiveSeconds = () => new Promise<void>((resolve) => setTimeout(resolve
 export async function waitForRecord(
   token: string,
   login: string,
-  { isDone, tries = 36, pause = pauseFiveSeconds }: WaitOptions,
+  { isDone, signal, tries = 36, pause = pauseFiveSeconds }: WaitOptions,
 ): Promise<DexRecord | undefined> {
   for (let attempt = 0; attempt < tries; attempt++) {
     await pause()
+    if (signal?.aborted) return undefined
     try {
       const file = await readFile(token, login, `kkulkkul/${RECORD_FILE}`)
       const record = file && parseRecord(file.text)

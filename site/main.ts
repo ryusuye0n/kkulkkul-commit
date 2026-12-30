@@ -16,9 +16,9 @@ import { drawFarm } from '../src/farm-view.ts'
 import { describeMeeting, drawPigCard } from '../src/pig-card.ts'
 import { type Kind, PIGS } from '../src/pigs.ts'
 import { END, START } from '../src/readme.ts'
-import { type DexRecord, parseRecord, RECORD_FILE } from '../src/record.ts'
+import { clipSettings, type DexRecord, parseRecord, RECORD_FILE } from '../src/record.ts'
 import { drawScenery } from '../src/scenery.ts'
-import { formatSettings } from '../src/settings.ts'
+import { formatSettings, type Settings } from '../src/settings.ts'
 import { drawPig, pixelsToSvg } from '../src/sprite.ts'
 import type { Visibility } from '../src/visibility.ts'
 import {
@@ -29,16 +29,18 @@ import {
   startLogin,
   waitForRecord,
 } from './github.ts'
-import { FACES } from './glyphs.ts'
+import { escapeHtml, FACES } from './glyphs.ts'
 import { withSubject } from './josa.ts'
 import {
   isAuto,
   isChanged,
+  mergeSettings,
   type Plan,
   pickAutomatically,
   startPlan,
   togglePig,
   toggleVisible,
+  toSettings,
   toYaml,
 } from './plan.ts'
 import { drawBackdrop, drawCrowd, drawStanding, GITHUB_MARK, pickCrowd } from './scene.ts'
@@ -69,6 +71,10 @@ let tab: (typeof TABS)[number] = MET_TAB
 let token: string | undefined
 /** 저장하는 중에 또 누르지 못하게 한다. */
 let isSaving = false
+/** 저장한 것이 프로필에 반영되기를 기다리는 중이면 있다. */
+let waiting: AbortController | undefined
+/** 저장했지만 아직 기록에 없는 설정 */
+let saved: Settings | undefined
 
 const isMet = ({ metOn }: FarmPig) => metOn !== null
 const entryOf = (slug: string) => record.farm.find(({ pig }) => pig.slug === slug) as FarmPig
@@ -195,13 +201,13 @@ function openPig(slug: string) {
 
 const LOGIN_BUTTON = `<button class="sign github" type="button" data-login>${GITHUB_MARK}GitHub으로 로그인하고 저장</button>`
 const PROFILE_LINK = () =>
-  `<a class="sign" href="https://github.com/${record.login}" target="_blank" rel="noopener">프로필 보기</a>`
+  `<a class="sign" href="https://github.com/${escapeHtml(record.login)}" target="_blank" rel="noopener">프로필 보기</a>`
 
 function showSaving(text: string, actions = '') {
   $('saving-text').textContent = text
   $('saving-acts').innerHTML = actions
   $('leaving').innerHTML = drawCrowd(inFarm())
-  $('leaving').classList.toggle('busy', isSaving)
+  $('leaving').classList.toggle('busy', isSaving || waiting !== undefined)
   $('yaml').textContent = toYaml(record, plan)
   const dialog = $<HTMLDialogElement>('saving')
   if (!dialog.open) dialog.showModal()
@@ -242,30 +248,47 @@ function showProblem(error: unknown) {
 
 async function save(key: string) {
   isSaving = true
-  const text = toYaml(record, plan)
+  waiting?.abort()
+  waiting = undefined
   showSaving('저장하고 있어요.')
+  const before = saved ?? toSettings(record, startPlan(record))
+  const after = toSettings(record, plan)
   try {
-    const { login } = record
-    await saveSettings(key, login, text)
+    const settings = await saveSettings(key, record.login, (latest) =>
+      mergeSettings(latest, before, after),
+    )
+    saved = after
     track('save')
-    showSaving('저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.')
-    const updated = await waitForRecord(key, login, {
-      isDone: ({ settings }) => formatSettings(settings) === text,
-    })
-    if (!updated) {
-      return showSaving('저장했어요. 프로필은 다음 자동 실행 때 바뀌어요.', PROFILE_LINK())
-    }
-    // 기다리는 동안 더 고른 것이 있으면 그대로 둔다.
-    const isSame = toYaml(record, plan) === text
-    record = updated
-    if (isSame) plan = startPlan(updated)
-    paint()
-    showSaving('프로필에 반영됐어요.', PROFILE_LINK())
-  } catch (error) {
-    showProblem(error)
-  } finally {
     isSaving = false
+    await waitForProfile(key, settings, after)
+  } catch (error) {
+    isSaving = false
+    showProblem(error)
   }
+}
+
+async function waitForProfile(key: string, settings: Settings, after: Settings) {
+  const turn = new AbortController()
+  waiting = turn
+  showSaving('저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.')
+  const text = formatSettings(clipSettings(settings))
+  const updated = await waitForRecord(key, record.login, {
+    isDone: (next) => formatSettings(next.settings) === text,
+    signal: turn.signal,
+  })
+  // 기다리는 동안 새로 저장했으면 그쪽에서 알린다.
+  if (turn.signal.aborted) return
+  waiting = undefined
+  if (!updated) {
+    return showSaving('저장했어요. 프로필은 다음 자동 실행 때 바뀌어요.', PROFILE_LINK())
+  }
+  // 기다리는 동안 더 고른 것이 있으면 그대로 둔다.
+  const isSame = toYaml(record, plan) === formatSettings(after)
+  record = updated
+  saved = undefined
+  if (isSame) plan = startPlan(updated)
+  paint()
+  showSaving('프로필에 반영됐어요.', PROFILE_LINK())
 }
 
 // 로그인하러 나갔다 오는 동안 고른 것을 이 탭에만 적어 둔다.
@@ -405,7 +428,10 @@ async function open(user: string): Promise<boolean> {
   }
   try {
     if (!response.ok) throw new Error(String(response.status))
-    record = parseRecord(await response.text())
+    const loaded = parseRecord(await response.text())
+    // 남의 기록을 다른 사람의 도감처럼 보여 주지 않는다.
+    if (loaded.login.toLowerCase() !== user.toLowerCase()) throw new Error('다른 사람의 기록')
+    record = loaded
   } catch {
     showGate(`${user}의 돼지 기록을 읽지 못했어요. 잠시 뒤 다시 해 주세요.`)
     return false

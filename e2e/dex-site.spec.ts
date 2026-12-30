@@ -111,7 +111,10 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
 })
 
 /** 로그인과 저장을 흉내 낸다. 저장한 내용은 stored에 남는다. */
-async function fakeGitHub(page: Page, { canWrite = true, me = 'me' } = {}) {
+async function fakeGitHub(
+  page: Page,
+  { canWrite = true, me = 'me', current = formatSettings(dexRecord().settings) } = {},
+) {
   const stored: { text?: string; tokens: string[] } = { tokens: [] }
   await page.route('https://github.com/login/oauth/authorize?**', (route) => {
     const query = new URL(route.request().url()).searchParams
@@ -141,9 +144,9 @@ async function fakeGitHub(page: Page, { canWrite = true, me = 'me' } = {}) {
       stored.text = Buffer.from(content, 'base64').toString()
       return reply({})
     }
-    if (request.url().endsWith('pigs.yml')) return reply(file('농장: 켜기\n'))
+    if (request.url().endsWith('pigs.yml')) return reply(file(stored.text ?? current))
     const settings = parseSettings(stored.text ?? '')
-    const visible = { card: settings.card === '켜기', farm: settings.farm === '켜기' }
+    const visible = { card: settings.card !== '끄기', farm: settings.farm === '켜기' }
     const record: DexRecord = dexRecord({ settings, visible, picked: ['ghost'] })
     return reply(file(formatRecord(record)))
   })
@@ -160,7 +163,7 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
     '저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.',
   )
   await expect(page).toHaveURL(`${SITE}?user=me`)
-  expect(stored.text).toBe(formatSettings({ ...dexRecord().settings, card: '켜기', farm: '끄기' }))
+  expect(stored.text).toBe(formatSettings({ ...dexRecord().settings, farm: '끄기' }))
   expect(new Set(stored.tokens)).toEqual(new Set(['Bearer secret']))
   await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
   await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
@@ -171,6 +174,34 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   ).toBe('[{},{}]')
   expect(events).toEqual(['visit', 'open', 'try', 'open', 'try', 'save'])
   expect(problems).toEqual([])
+})
+
+test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되고, 직접 고친 설정은 남는다', async ({
+  page,
+}) => {
+  const current = '이름: 방금 바꾼 이름\n농장: 켜기\n'
+  const stored = await fakeGitHub(page, { current })
+  await visit(page)
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await expect(page.locator('#saving-text')).toContainText('저장했어요')
+  expect(stored.text).toBe(`${current}배경: 겨울\n`)
+  await page.locator('#saving [data-close]').click()
+  await page.getByRole('button', { name: '봄' }).click()
+  await page.getByRole('switch', { name: '카드' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect
+    .poll(() => parseSettings(stored.text ?? ''))
+    .toEqual({ name: '방금 바꾼 이름', farm: '켜기', card: '끄기', background: '봄' })
+  await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
+  await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
+})
+
+test('다른 사람의 아이디가 적힌 기록은 열지 않는다', async ({ page }) => {
+  await visit(page, { record: dexRecord({ login: 'victim' }) })
+  await expect(page.locator('#message')).toContainText('me의 돼지 기록을 읽지 못했어요')
+  await expect(page.locator('#ranch')).toBeHidden()
 })
 
 test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page }) => {

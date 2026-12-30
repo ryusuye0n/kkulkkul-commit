@@ -69,9 +69,11 @@ describe('GitHub 로그인', () => {
 })
 
 describe('설정 저장', () => {
+  const save = (name: string) => saveSettings('token', 'me', (latest) => ({ ...latest, name }))
+
   it('지금 파일을 읽고 그 위에 덮어쓴다', async () => {
-    answer(me, file('이름: 옛날\n'), [200])
-    expect(await saveSettings('token', 'me', '이름: 돼지\n')).toBe(true)
+    answer(me, file('이름: 옛날\n나머지: 비워두기\n'), [200])
+    expect(await save('돼지')).toEqual({ name: '돼지', rest: '비워두기' })
     const path = '/repos/me/me/contents/pigs.yml'
     expect(calls()).toEqual(['GET /user', `GET ${path}`, `PUT ${path}`])
     for (const [, init] of fetcher.mock.calls) {
@@ -82,34 +84,33 @@ describe('설정 저장', () => {
     }
     expect(JSON.parse(String(fetcher.mock.lastCall?.[1].body))).toEqual({
       message: 'chore: 꿀꿀커밋 설정 변경',
-      content: base64('이름: 돼지\n'),
+      content: base64('이름: 돼지\n나머지: 비워두기\n'),
       sha: 'abc',
     })
   })
 
-  it('파일이 없으면 새로 만들고, 같은 내용이면 저장하지 않는다', async () => {
+  it('파일이 없으면 새로 만들고, 바뀐 설정이 없으면 직접 적은 설명을 지우지 않는다', async () => {
     answer(me, [404], [201])
-    expect(await saveSettings('token', 'me', '가')).toBe(true)
+    expect(await save('가')).toEqual({ name: '가' })
     expect(JSON.parse(String(fetcher.mock.lastCall?.[1].body))).not.toHaveProperty('sha')
     fetcher.mockClear()
-    const text = '돼지:\n  - 유령 돼지\n'.repeat(5)
-    answer(me, file(text))
-    expect(await saveSettings('token', 'me', text)).toBe(false)
+    answer(me, file(`# 내 농장 설정 ${'설명'.repeat(30)}\n이름:   가\n`))
+    expect(await save('가')).toEqual({ name: '가' })
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
   it('다른 사람의 프로필에는 쓰지 않는다', async () => {
     answer([200, { login: 'other' }])
-    await expect(saveSettings('token', 'me', '가')).rejects.toEqual(problem('다른 사람'))
+    await expect(save('가')).rejects.toEqual(problem('다른 사람'))
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
-  it.each([409, 422])('그사이 바뀌었으면(%i) 한 번 더 해 본다', async (status) => {
-    answer(me, file('가'), [status], file('나'), [200])
-    expect(await saveSettings('token', 'me', '다')).toBe(true)
+  it.each([409, 422])('그사이 바뀌었으면(%i) 새 내용 위에 한 번 더 해 본다', async (status) => {
+    answer(me, file(''), [status], file('한 줄 소개: 나\n'), [200])
+    expect(await save('다')).toEqual({ name: '다', intro: '나' })
     fetcher.mockClear()
     answer(me, file('가'), [status], file('나'), [status])
-    await expect(saveSettings('token', 'me', '다')).rejects.toEqual(problem('충돌'))
+    await expect(save('다')).rejects.toEqual(problem('충돌'))
     expect(fetcher).toHaveBeenCalledTimes(5)
   })
 
@@ -124,7 +125,7 @@ describe('설정 저장', () => {
     ['오류', [me, [404], [500]]],
   ])('%s 문제를 알린다: %j', async (name, replies) => {
     answer(...replies)
-    await expect(saveSettings('token', 'me', '가')).rejects.toEqual(problem(name))
+    await expect(save('가')).rejects.toEqual(problem(name))
     expect(fetcher).toHaveBeenCalledTimes(replies.length)
   })
 })
@@ -147,6 +148,17 @@ describe('반영 기다리기', () => {
     fetcher.mockImplementation(async () => Response.json({}, { status: 404 }))
     expect(await waitForRecord('token', 'me', { isDone, pause, tries: 3 })).toBeUndefined()
     expect(fetcher).toHaveBeenCalledTimes(3)
+  })
+
+  it('그만두게 하면 더 읽지 않는다', async () => {
+    const turn = new AbortController()
+    fetcher.mockImplementation(async () => {
+      turn.abort()
+      return Response.json({}, { status: 404 })
+    })
+    const options = { isDone, pause, signal: turn.signal }
+    expect(await waitForRecord('token', 'me', options)).toBeUndefined()
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
   it('기본으로 5초마다 36번 읽는다', async () => {
