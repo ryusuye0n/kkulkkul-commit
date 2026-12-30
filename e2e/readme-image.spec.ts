@@ -46,9 +46,9 @@ test('돼지 66종이 이미지로 뜨고 모든 도트의 색이 그림과 같�
   }
 })
 
-test('도트 글씨가 폰트 없이 이미지 안에 나온다', async ({ page }) => {
-  const text = textToSvg('꿀꿀커밋', { x: 0, y: 0, size: 11, color: '#2b1d24' })
+test('글씨가 글꼴 없이 이미지 안에 나온다', async ({ page }) => {
+  const text = textToSvg('꿀꿀커밋', { x: 0, y: 0, font: 'do-hyeon', size: 14, color: '#2b1d24' })
   const [cells = {}] = await paint(page, [svg(60, 16, text)])
   expect(Object.keys(cells).length).toBeGreaterThan(60)
-  expect(new Set(Object.values(cells))).toEqual(new Set(['#2b1d24']))
+  expect(Object.values(cells)).toContain('#2b1d24')
 })

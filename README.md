@@ -8,4 +8,4 @@ GitHub 커밋을 먹고 자라는 돼지를 프로필 README에 카드로 보여
 
 [MIT](LICENSE)
 
-도트 글씨는 [Galmuri](https://galmuri.quiple.dev)이고 [OFL-1.1](fonts/OFL.txt) 라이선스를 따릅니다.
+글씨는 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)([OFL-1.1](fonts/DoHyeon-OFL.txt))과 [IBM Plex Sans KR](https://fonts.google.com/specimen/IBM+Plex+Sans+KR)([OFL-1.1](fonts/IBMPlexSansKR-OFL.txt))의 글자 모양을 씁니다.

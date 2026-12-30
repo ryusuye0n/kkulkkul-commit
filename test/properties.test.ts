@@ -52,8 +52,11 @@ describe('무작위 입력', () => {
     const text = fc.string({ unit: fc.constantFrom('꿀', '돼', '지', 'A', ' ', '7', '🐷') })
     fc.assert(
       fc.property(text, text, (a, b) => {
-        expect(measureText(a + b, 11)).toBe(measureText(a, 11) + measureText(b, 11))
-        expect(textToSvg(a, { x: 0, y: 0, size: 11, color: '#000' })).not.toContain('NaN')
+        const width = (value: string) => measureText(value, 'do-hyeon', 20)
+        expect(width(a + b)).toBeCloseTo(width(a) + width(b))
+        expect(
+          textToSvg(a, { x: 0, y: 0, font: 'do-hyeon', size: 20, color: '#000' }),
+        ).not.toContain('NaN')
       }),
     )
   })

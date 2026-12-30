@@ -23,6 +23,6 @@ it('돼지 66종의 그림이 확정된 디자인과 같다', () => {
   expect(Object.fromEntries(drawn)).toMatchSnapshot()
 })
 
-it.each([11, 14] as const)('Galmuri%i 글씨 모양이 그대로다', (size) => {
-  expect(textToSvg('꿀j,A', { x: 3, y: 5, size, color: '#123456' })).toMatchSnapshot()
+it.each(['do-hyeon', 'plex-sans-kr'] as const)('%s 글씨 모양이 그대로다', (font) => {
+  expect(textToSvg('꿀j,A', { x: 3, y: 5, font, size: 20, color: '#123456' })).toMatchSnapshot()
 })
