@@ -1,8 +1,9 @@
-// 모은 활동 기록을 요약해 보여 준다. 수집이 제대로 되는지 직접 확인할 때 쓴다.
+// 모은 활동 기록과 돼지 판정을 요약해 보여 준다. 수집이 제대로 되는지 직접 확인할 때 쓴다.
 //
 //   GITHUB_TOKEN=$(gh auth token) npm run activity -- <사용자 이름>
 
 import { collectActivity } from '../src/activity.ts'
+import { buildFarm } from '../src/farm.ts'
 import { createClient } from '../src/github.ts'
 
 const login = process.argv[2]
@@ -34,3 +35,20 @@ console.table({
   '못 읽은 레포': activity.skippedRepositories,
 })
 console.table(Object.fromEntries([...languages].sort((a, b) => b[1] - a[1])))
+
+const farm = buildFarm(activity)
+const describe = (list: typeof farm) =>
+  Object.fromEntries(
+    list.map(({ pig, value, metOn, state }) => [
+      pig.name,
+      {
+        진행: `${value}/${pig.need}${pig.unit}`,
+        '만난 날': metOn ?? '-',
+        상태: metOn ? state : '-',
+      },
+    ]),
+  )
+console.log('만난 돼지')
+console.table(describe(farm.filter((entry) => entry.metOn !== null)))
+console.log('만나는 중인 돼지')
+console.table(describe(farm.filter((entry) => entry.metOn === null && entry.value > 0)))
