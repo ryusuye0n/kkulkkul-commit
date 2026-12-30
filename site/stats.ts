@@ -21,7 +21,6 @@ type Day = Record<SiteEvent, { people: number; count: number }> & { day: string 
 const PROBLEMS: Readonly<Record<number, string>> = {
   401: '로그인이 끝나지 않았어요. 다시 로그인해 주세요.',
   403: '이 계정으로는 볼 수 없어요.',
-  503: '아직 통계를 켜지 않았어요. docs/deploy.md의 3번을 해 주세요.',
 }
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement
@@ -78,8 +77,7 @@ function say(text: string) {
 }
 
 async function login() {
-  const clientId = import.meta.env.VITE_GITHUB_CLIENT_ID
-  if (!clientId) return say('아직 GitHub 로그인을 켜지 않았어요. docs/deploy.md의 2번을 해 주세요.')
+  const clientId = import.meta.env.VITE_GITHUB_CLIENT_ID ?? ''
   const { url, state, verifier } = await startLogin(clientId, '', HERE)
   sessionStorage.setItem(PENDING, JSON.stringify({ state, verifier }))
   location.assign(url)
