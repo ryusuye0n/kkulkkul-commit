@@ -4,7 +4,8 @@ import { type Clock, daysBetween } from './calendar.ts'
 import type { Pig } from './pigs.ts'
 
 export type Neglect = '배고픔' | '삼겹살' | '돈가스' | '햄'
-export type PigState = '산책' | '낮잠' | Neglect
+export const PIG_STATES = ['산책', '낮잠', '배고픔', '삼겹살', '돈가스', '햄'] as const
+export type PigState = (typeof PIG_STATES)[number]
 
 const NEGLECT: readonly (readonly [days: number, state: Neglect])[] = [
   [30, '햄'],

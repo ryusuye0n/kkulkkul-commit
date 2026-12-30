@@ -4,7 +4,7 @@ import { CARD_HEIGHT, CARD_WIDTH, drawCard } from '../src/card.ts'
 import { layOut, MAX_PIGS } from '../src/farm-layout.ts'
 import { drawFarm } from '../src/farm-view.ts'
 import { textToSvg } from '../src/glyphs.ts'
-import { drawPigCard, drawTile } from '../src/pig-card.ts'
+import { drawPigCard } from '../src/pig-card.ts'
 import { findPig, PIGS } from '../src/pigs.ts'
 import { drawPig, pixelsToSvg, SPRITE_HEIGHT, SPRITE_WIDTH } from '../src/sprite.ts'
 import { pigEntry } from '../test/fixtures.ts'
@@ -90,36 +90,24 @@ test('능력치 카드가 이미지로 뜨고 글자와 돼지가 제자리에 �
   expect(Math.max(...rows)).toBeLessThan(537)
 })
 
-test('도감 칸과 돼지 카드가 이미지로 뜨고, 못 만난 돼지는 그림자로만 보인다', async ({ page }) => {
+test('돼지 카드가 이미지로 뜨고, 못 만난 돼지는 그림자로만 보인다', async ({ page }) => {
   const pig = findPig('go')
   if (!pig) throw new Error('Go 돼지가 없다')
   const met = pigEntry(pig, { metOn: '2026-05-07' })
   const unmet = pigEntry(pig)
-  const painted = await paint(page, [
-    drawTile(met),
-    drawTile(unmet),
-    drawPigCard(met),
-    drawPigCard(unmet),
-  ])
+  const painted = await paint(page, [drawPigCard(met), drawPigCard(unmet)])
   /** 풍경이 놓인 자리와 한 칸의 크기 */
-  const places = [
-    { left: 1, top: 1, cell: 332 / 42 },
-    { left: 41.85, top: 99.9, cell: 8.1 },
-  ]
+  const [left, top, cell] = [41.85, 99.9, 8.1]
   for (const [index, cells] of painted.entries()) {
-    const { left, top, cell } = places[index < 2 ? 0 : 1] ?? { left: 0, top: 0, cell: 1 }
     for (const [key, color] of drawPig(pig)) {
       const [x = 0, y = 0] = key.split(',').map(Number)
       // 카드 오른쪽은 반짝임이 덮어서 색이 밝아진다.
-      if (index === 2 && x > 14) continue
+      if (index === 0 && x > 14) continue
       const at = [left + (7 + x + 0.5) * cell, top + (6 + y + 0.5) * cell].map(Math.floor)
-      expect(cells[at.join(',')], `${index}번 ${key}`).toBe(index % 2 === 0 ? color : '#67738a')
+      expect(cells[at.join(',')], `${index}번 ${key}`).toBe(index === 0 ? color : '#67738a')
     }
   }
-  // 도감 칸의 오른쪽과 아래 여백은 투명하다.
-  expect(painted[0]?.['343,100']).toBeUndefined()
-  expect(painted[0]?.['100,371']).toBeUndefined()
-  expect(painted[2]?.['423,644']).toBe('#2b1d24')
+  expect(painted[0]?.['423,644']).toBe('#2b1d24')
 })
 
 test('농장이 이미지로 뜨고, 이미지 안에서 돼지가 걷고 눈이 내린다', async ({ page }) => {

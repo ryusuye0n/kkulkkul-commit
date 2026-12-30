@@ -1,16 +1,17 @@
-// 프로필 레포 폴더에 켜 둔 카드와 농장, 도감, 만난 돼지 기록을 새로 쓰고 README를 맞춘다.
+// 프로필 레포 폴더에 켜 둔 카드와 농장, 기록 파일을 새로 쓰고 README를 맞춘다.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import type { Activity } from './activity.ts'
 import { createClock } from './calendar.ts'
 import { drawCard } from './card.ts'
-import { buildDex } from './dex.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
 import { pickFarmPigs } from './farm-pick.ts'
 import { readBackground, seasonOf } from './farm-scenery.ts'
 import { drawFarm } from './farm-view.ts'
+import { PIGS } from './pigs.ts'
 import { buildCard } from './profile.ts'
 import { fillReadme } from './readme.ts'
+import { formatRecord, RECORD_FILE } from './record.ts'
 import { parseSettings } from './settings.ts'
 import { readVisibility } from './visibility.ts'
 
@@ -19,6 +20,11 @@ export const SETTINGS_FILE = 'pigs.yml'
 export const OUTPUT_FOLDER = 'kkulkkul'
 const MET_FILE = 'met.json'
 const README = 'README.md'
+/** 도감이 사이트로 옮겨 가기 전에 만들던 파일 */
+const OLD_FILES = [
+  'DEX.md',
+  ...PIGS.flatMap(({ slug }) => [`tiles/${slug}.svg`, `pigs/${slug}.md`, `pigs/${slug}.svg`]),
+]
 
 export interface UpdateOptions {
   /** 프로필 레포를 내려받은 폴더 */
@@ -74,15 +80,25 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
   const silent = () => {}
   // 끈 그림의 설정이 틀린 것은 알리지 않는다.
   const card = buildCard(activity, farm, { settings, now, warn: visible.card ? warn : silent })
-  const picked = pickFarmPigs(activity, farm, {
-    settings,
-    day,
-    warn: visible.farm ? warn : silent,
-  })
+  const pick = { day, warn: visible.farm ? warn : silent }
+  const picked = pickFarmPigs(activity, farm, { ...pick, settings })
+  const auto = pickFarmPigs(activity, farm, { ...pick, settings: {} })
+  const slugs = (pigs: typeof farm) => pigs.map(({ pig }) => pig.slug)
 
   const files = new Map([
-    ...buildDex(farm, login),
     [MET_FILE, JSON.stringify(metDays(farm), null, 2)],
+    [
+      RECORD_FILE,
+      formatRecord({
+        login,
+        settings,
+        visible,
+        farm,
+        picked: slugs(picked),
+        auto: slugs(auto),
+        card,
+      }),
+    ],
   ])
   if (visible.card) files.set('card.svg', drawCard(card))
   if (visible.farm)
@@ -92,7 +108,7 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
     )
 
   const filled = readme === undefined ? undefined : fillReadme(readme, login, visible)
-  const stale: string[] = []
+  const stale = [...OLD_FILES]
   for (const [name, isVisible] of Object.entries(visible)) {
     const file = `${name}.svg`
     if (isVisible) continue
@@ -102,9 +118,7 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
     } else stale.push(file)
   }
 
-  for (const path of new Set([...files.keys()].map(dirname))) {
-    await mkdir(join(output, path), { recursive: true })
-  }
+  await mkdir(output, { recursive: true })
   await Promise.all([
     ...[...files].map(([path, content]) => writeFile(join(output, path), `${content}\n`)),
     ...stale.map((path) => rm(join(output, path), { force: true })),

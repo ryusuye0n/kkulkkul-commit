@@ -1,8 +1,9 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { END, START } from '../src/readme.ts'
+import { parseRecord } from '../src/record.ts'
 import { updateProfile } from '../src/update.ts'
 import { activity, commit, repeat, seoul } from './fixtures.ts'
 
@@ -27,24 +28,25 @@ const update = (extra = {}, warn = vi.fn()) =>
   })
 
 describe('프로필 새로 그리기', () => {
-  it('설정이 없어도 카드, 도감, 만난 돼지 기록을 만든다', async () => {
-    await update()
+  it('설정이 없어도 카드와 기록을 만들고, 고친 폴더를 알려 준다', async () => {
+    expect(await update()).toEqual(['kkulkkul'])
     expect(await readdir(folder)).toEqual(['kkulkkul'])
     expect((await readdir(join(folder, 'kkulkkul'))).sort()).toEqual([
-      'DEX.md',
       'card.svg',
+      'dex.json',
       'met.json',
-      'pigs',
-      'tiles',
     ])
     expect(await read('kkulkkul/card.svg')).toMatch(/^<svg .*<title>me · .*<\/svg>\n$/)
     expect(await read('kkulkkul/met.json')).toBe('{\n  "basic": "2026-06-30"\n}\n')
-    expect(await read('kkulkkul/DEX.md')).toMatch(
-      /^# 돼지 도감\n.*github\.com\/me\).*<\/details>\n$/s,
-    )
-    expect(await read('kkulkkul/pigs/basic.md')).toContain('2026년 6월 30일에 만남')
-    expect(await read('kkulkkul/pigs/basic.svg')).toMatch(/^<svg .*<\/svg>\n$/)
-    expect(await read('kkulkkul/tiles/go.svg')).toMatch(/^<svg .*500개 남음<\/title>.*<\/svg>\n$/)
+    const record = parseRecord(await read('kkulkkul/dex.json'))
+    expect(record).toMatchObject({
+      login: 'me',
+      settings: {},
+      visible: { card: true, farm: false },
+      picked: ['basic'],
+      auto: ['basic'],
+    })
+    expect(record.farm[0]).toMatchObject({ metOn: '2026-06-30', together: { commits: 1 } })
   })
 
   it('README의 표시 사이에 켠 그림만 넣는다', async () => {
@@ -58,8 +60,11 @@ describe('프로필 새로 그리기', () => {
     expect(await update({}, warn)).toEqual(['kkulkkul', 'README.md'])
     expect(await read('README.md')).toMatch(/^안녕\n.*farm\.svg.*\n끝\n$/s)
     expect(await read('README.md')).not.toContain('card.svg')
-    expect(await readdir(join(folder, 'kkulkkul'))).toContain('farm.svg')
-    expect(await readdir(join(folder, 'kkulkkul'))).not.toContain('card.svg')
+    expect((await readdir(join(folder, 'kkulkkul'))).sort()).toEqual([
+      'dex.json',
+      'farm.svg',
+      'met.json',
+    ])
     expect(warn).not.toHaveBeenCalled()
   })
 
@@ -74,6 +79,27 @@ describe('프로필 새로 그리기', () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       'README에 꿀꿀커밋 표시가 없어서 kkulkkul/card.svg을 빼지 못했다',
     )
+  })
+
+  it('고른 배경으로 농장을 그린다', async () => {
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n배경: 겨울\n')
+    await update()
+    expect(await read('kkulkkul/farm.svg')).toContain('겨울 돼지 농장')
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n')
+    await update()
+    expect(await read('kkulkkul/farm.svg')).toContain('여름 돼지 농장')
+  })
+
+  it('예전 도감 파일만 지우고, 같은 폴더의 다른 파일은 둔다', async () => {
+    for (const path of ['tiles/go.svg', 'pigs/go.svg', 'pigs/go.md', 'pigs/memo.md', 'DEX.md']) {
+      const file = join(folder, 'kkulkkul', path)
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(file, '옛날')
+    }
+    await update()
+    expect(await readdir(join(folder, 'kkulkkul/pigs'))).toEqual(['memo.md'])
+    expect(await readdir(join(folder, 'kkulkkul/tiles'))).toEqual([])
+    expect(await readdir(join(folder, 'kkulkkul'))).not.toContain('DEX.md')
   })
 
   it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {
@@ -92,15 +118,6 @@ describe('프로필 새로 그리기', () => {
       /^<svg .*<title>여름 돼지 농장 · 기본 돼지\(산책\)<\/title>.*<\/svg>\n$/,
     )
     expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('고른 배경으로 농장을 그린다', async () => {
-    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n배경: 겨울\n')
-    await update()
-    expect(await read('kkulkkul/farm.svg')).toContain('겨울 돼지 농장')
-    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n')
-    await update()
-    expect(await read('kkulkkul/farm.svg')).toContain('여름 돼지 농장')
   })
 
   it('농장 설정을 잘못 적으면 알려 준다', async () => {

@@ -1,4 +1,4 @@
-// 도감 칸과 돼지별 카드를 그린다. 좌표는 Figma 시안의 0번 구역과 같다.
+// 돼지별 카드를 그린다. 좌표는 Figma 시안의 0번 구역과 같다.
 import type { FarmPig } from './farm.ts'
 import { measureText, type TextOptions, textToSvg } from './glyphs.ts'
 import { PIGS } from './pigs.ts'
@@ -41,28 +41,6 @@ function text(content: string, y: number, { align, ...options }: Omit<TextOption
 
 const open = (width: number, height: number, title: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img"><title>${title}</title>`
-
-/** 도감에서 한 줄에 셋씩 놓이도록 오른쪽과 아래에 빈칸을 함께 그린다. */
-const GAP = 18
-export const TILE_WIDTH = 334 + GAP
-export const TILE_HEIGHT = 362 + GAP
-
-export function drawTile(entry: FarmPig): string {
-  const { pig, metOn } = entry
-  const meeting = describeMeeting(entry)
-  const note = { x: 17, font: 'plex-sans-kr' } as const
-  return [
-    open(TILE_WIDTH, TILE_HEIGHT, `${pig.name} · ${pig.goal} · ${meeting}`),
-    '<clipPath id="tile"><rect width="334" height="362" rx="6"/></clipPath>',
-    '<g clip-path="url(#tile)"><rect width="334" height="362" fill="#fffdf8"/>',
-    drawScene(entry, 1, 1, 332),
-    '</g><rect x=".5" y=".5" width="333" height="361" rx="5.5" fill="none" stroke="#e3d6cc"/>',
-    text(pig.name, 274, { x: 17, font: 'do-hyeon', size: 22, color: INK }),
-    text(pig.goal, 305, { ...note, size: 14, color: '#6b5049' }),
-    text(meeting, 329, { ...note, size: 13, color: metOn === null ? HOPE : '#85757c' }),
-    '</svg>',
-  ].join('')
-}
 
 export const PIG_CARD_WIDTH = 424
 export const PIG_CARD_HEIGHT = 645
