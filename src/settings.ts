@@ -5,7 +5,8 @@ export interface Settings {
   pig?: string
   name?: string
   intro?: string
-  /** 농장을 켤지. 적힌 그대로 둔다. */
+  /** 카드와 농장을 보일지. 적힌 그대로 둔다. */
+  card?: string
   farm?: string
   /** 농장 배경의 계절 */
   background?: string
@@ -21,6 +22,7 @@ const KEYS: Readonly<Record<string, Exclude<keyof Settings, 'pigs'>>> = {
   '대표 돼지': 'pig',
   이름: 'name',
   '한 줄 소개': 'intro',
+  카드: 'card',
   농장: 'farm',
   배경: 'background',
   최대: 'max',

@@ -1,4 +1,4 @@
-// 설정을 보고 농장을 켤지, 어떤 돼지를 내보낼지 정한다.
+// 설정을 보고 농장에 어떤 돼지를 내보낼지 정한다.
 import { createHash } from 'node:crypto'
 import type { Activity } from './activity.ts'
 import type { FarmPig } from './farm.ts'
@@ -9,26 +9,6 @@ import type { Settings } from './settings.ts'
 const DEFAULT_PIGS = 6
 
 type Warn = (message: string) => void
-
-const SWITCH: Readonly<Record<string, boolean>> = {
-  켜기: true,
-  켬: true,
-  true: true,
-  on: true,
-  끄기: false,
-  끔: false,
-  false: false,
-  off: false,
-}
-
-/** 따로 켜지 않으면 농장을 그리지 않는다. */
-export function isFarmOn({ farm }: Settings, warn: Warn): boolean {
-  if (farm === undefined) return false
-  const key = farm.toLowerCase()
-  const isOn = Object.hasOwn(SWITCH, key) ? SWITCH[key] : undefined
-  if (isOn === undefined) warn(`농장은 켜기나 끄기로 적는다: ${farm}`)
-  return isOn ?? false
-}
 
 function readMax({ max, pigs = [] }: Settings, warn: Warn): number {
   // 최대를 안 적었으면 고른 돼지는 다 나오게 한다.

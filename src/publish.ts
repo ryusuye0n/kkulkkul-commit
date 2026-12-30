@@ -10,17 +10,17 @@ const BOT = {
   email: '41898282+github-actions[bot]@users.noreply.github.com',
 }
 
-/** path 안에서 바뀐 것만 커밋한다. 올렸으면 true, 바뀐 것이 없으면 false다. */
-export async function publish(folder: string, path: string): Promise<boolean> {
+/** paths 안에서 바뀐 것만 커밋한다. 올렸으면 true, 바뀐 것이 없으면 false다. */
+export async function publish(folder: string, paths: readonly string[]): Promise<boolean> {
   const git = async (...args: string[]) => {
     const identity = ['-c', `user.name=${BOT.name}`, '-c', `user.email=${BOT.email}`]
     const { stdout } = await run('git', [...identity, ...args], { cwd: folder })
     return stdout
   }
-  await git('add', '--', path)
-  const staged = await git('diff', '--cached', '--name-only', '--', path)
+  await git('add', '--', ...paths)
+  const staged = await git('diff', '--cached', '--name-only', '--', ...paths)
   if (staged === '') return false
-  await git('commit', '--quiet', '-m', AUTO_COMMIT_TITLE, '--', path)
+  await git('commit', '--quiet', '-m', AUTO_COMMIT_TITLE, '--', ...paths)
   try {
     await git('push', '--quiet')
   } catch {

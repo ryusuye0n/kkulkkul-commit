@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { END, START } from '../src/readme.ts'
 import { updateProfile } from '../src/update.ts'
 import { activity, commit, repeat, seoul } from './fixtures.ts'
 
@@ -44,6 +45,35 @@ describe('프로필 새로 그리기', () => {
     expect(await read('kkulkkul/pigs/basic.md')).toContain('2026년 6월 30일에 만남')
     expect(await read('kkulkkul/pigs/basic.svg')).toMatch(/^<svg .*<\/svg>\n$/)
     expect(await read('kkulkkul/tiles/go.svg')).toMatch(/^<svg .*500개 남음<\/title>.*<\/svg>\n$/)
+  })
+
+  it('README의 표시 사이에 켠 그림만 넣는다', async () => {
+    await writeFile(join(folder, 'README.md'), `안녕\n${START}${END}\n끝\n`)
+    expect(await update()).toEqual(['kkulkkul', 'README.md'])
+    expect(await read('README.md')).toContain('card.svg')
+    expect(await update()).toEqual(['kkulkkul'])
+
+    await writeFile(join(folder, 'pigs.yml'), '카드: 끄기\n농장: 켜기\n')
+    const warn = vi.fn()
+    expect(await update({}, warn)).toEqual(['kkulkkul', 'README.md'])
+    expect(await read('README.md')).toMatch(/^안녕\n.*farm\.svg.*\n끝\n$/s)
+    expect(await read('README.md')).not.toContain('card.svg')
+    expect(await readdir(join(folder, 'kkulkkul'))).toContain('farm.svg')
+    expect(await readdir(join(folder, 'kkulkkul'))).not.toContain('card.svg')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('표시가 없는 README에 남은 그림은 지우지 않고 알려 준다', async () => {
+    await update()
+    await writeFile(join(folder, 'README.md'), '<img src="kkulkkul/card.svg">')
+    await writeFile(join(folder, 'pigs.yml'), '카드: 끄기\n대표 돼지: Kotlin\n')
+    const warn = vi.fn()
+    expect(await update({}, warn)).toEqual(['kkulkkul'])
+    expect(await read('README.md')).toBe('<img src="kkulkkul/card.svg">')
+    expect(await readdir(join(folder, 'kkulkkul'))).toContain('card.svg')
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'README에 꿀꿀커밋 표시가 없어서 kkulkkul/card.svg을 빼지 못했다',
+    )
   })
 
   it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {

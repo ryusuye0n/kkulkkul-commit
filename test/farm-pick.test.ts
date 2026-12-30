@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isFarmOn, pickFarmPigs } from '../src/farm-pick.ts'
+import { pickFarmPigs } from '../src/farm-pick.ts'
 import { PIGS } from '../src/pigs.ts'
 import type { Settings } from '../src/settings.ts'
 import { activity, commit, pigEntry } from './fixtures.ts'
@@ -26,27 +26,6 @@ const pick = (settings: Settings, { days = DAYS, day = '2026-06-30', warn = vi.f
     ({ pig }) => pig.slug,
   ),
   warnings: warn.mock.calls.flat(),
-})
-
-describe('농장 켜기', () => {
-  it.each([
-    [undefined, false, 0],
-    ['켜기', true, 0],
-    ['켬', true, 0],
-    ['ON', true, 0],
-    ['true', true, 0],
-    ['끄기', false, 0],
-    ['끔', false, 0],
-    ['off', false, 0],
-    ['False', false, 0],
-    ['아마도', false, 1],
-    ['constructor', false, 1],
-  ])('농장: %s → %s', (farm, expected, warnings) => {
-    const warn = vi.fn()
-    expect(isFarmOn({ farm }, warn)).toBe(expected)
-    expect(warn).toHaveBeenCalledTimes(warnings)
-    if (warnings) expect(warn).toHaveBeenCalledWith(`농장은 켜기나 끄기로 적는다: ${farm}`)
-  })
 })
 
 describe('농장에 나올 돼지', () => {

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { END, fillReadme, START } from '../src/readme.ts'
+
+const both = { card: true, farm: true }
+const link = 'https://ryusuye0n.github.io/kkulkkul-commit/?user=me'
+const farm = `<a href="${link}"><img src="kkulkkul/farm.svg" width="100%" alt="꿀꿀커밋 돼지 농장"></a>`
+const card = `<a href="${link}"><img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드"></a>`
+
+describe('README 고치기', () => {
+  it('표시 사이만 바꾸고 나머지는 그대로 둔다', () => {
+    const readme = `# 안녕\n${START}\n옛날 그림\n${END}\n끝`
+    expect(fillReadme(readme, 'me', both)).toBe(
+      `# 안녕\n${START}\n\n${farm}\n\n${card}\n\n${END}\n끝`,
+    )
+  })
+
+  it('끈 그림은 빼고, 다 끄면 비운다', () => {
+    const readme = `${START}${END}`
+    expect(fillReadme(readme, 'me', { card: true, farm: false })).toBe(
+      `${START}\n\n${card}\n\n${END}`,
+    )
+    expect(fillReadme(readme, 'me', { card: false, farm: true })).toBe(
+      `${START}\n\n${farm}\n\n${END}`,
+    )
+    expect(fillReadme(readme, 'me', { card: false, farm: false })).toBe(`${START}\n${END}`)
+  })
+
+  it('두 번 고쳐도 같고, 줄바꿈 방식을 지킨다', () => {
+    const once = fillReadme(`가\r\n${START}${END}\r\n`, 'me', both)
+    expect(once.replaceAll('\r\n', '')).not.toContain('\n')
+    expect(fillReadme(once, 'me', both)).toBe(once)
+  })
+
+  it.each([
+    ['표시 없음'],
+    [`${START} 끝이 없음`],
+    [`${END} 거꾸로 ${START}`],
+    [`시작이 없음 ${END}`],
+  ])('%s이면 고치지 않는다', (readme) => {
+    expect(fillReadme(readme, 'me', both)).toBe(readme)
+  })
+})
