@@ -7,6 +7,8 @@ export interface Settings {
   intro?: string
   /** 농장을 켤지. 적힌 그대로 둔다. */
   farm?: string
+  /** 농장 배경의 계절 */
+  background?: string
   /** 농장에 나올 최대 마릿수 */
   max?: string
   /** 농장에 꼭 나올 돼지 */
@@ -20,6 +22,7 @@ const KEYS: Readonly<Record<string, Exclude<keyof Settings, 'pigs'>>> = {
   이름: 'name',
   '한 줄 소개': 'intro',
   농장: 'farm',
+  배경: 'background',
   최대: 'max',
   나머지: 'rest',
 }

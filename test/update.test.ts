@@ -64,6 +64,15 @@ describe('프로필 새로 그리기', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
+  it('고른 배경으로 농장을 그린다', async () => {
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n배경: 겨울\n')
+    await update()
+    expect(await read('kkulkkul/farm.svg')).toContain('겨울 돼지 농장')
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n')
+    await update()
+    expect(await read('kkulkkul/farm.svg')).toContain('여름 돼지 농장')
+  })
+
   it('농장 설정을 잘못 적으면 알려 준다', async () => {
     await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n최대: 99\n')
     const warn = vi.fn()

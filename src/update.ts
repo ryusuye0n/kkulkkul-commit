@@ -7,7 +7,7 @@ import { drawCard } from './card.ts'
 import { buildDex } from './dex.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
 import { isFarmOn, pickFarmPigs } from './farm-pick.ts'
-import { seasonOf } from './farm-scenery.ts'
+import { readBackground, seasonOf } from './farm-scenery.ts'
 import { drawFarm } from './farm-view.ts'
 import { buildCard } from './profile.ts'
 import { parseSettings } from './settings.ts'
@@ -73,7 +73,8 @@ export async function updateProfile(options: UpdateOptions): Promise<void> {
   if (isFarmOn(settings, warn)) {
     const { day } = createClock()(now)
     const pigs = pickFarmPigs(activity, farm, { settings, day, warn })
-    files.set('farm.svg', drawFarm(pigs, seasonOf(day)))
+    const season = readBackground(settings.background, warn) ?? seasonOf(day)
+    files.set('farm.svg', drawFarm(pigs, season))
   }
   for (const folder of new Set([...files.keys()].map(dirname))) {
     await mkdir(join(output, folder), { recursive: true })
