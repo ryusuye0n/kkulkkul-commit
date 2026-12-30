@@ -15,7 +15,6 @@ import {
 import { drawFarm } from '../src/farm-view.ts'
 import { describeMeeting, drawPigCard } from '../src/pig-card.ts'
 import { type Kind, PIGS } from '../src/pigs.ts'
-import { poseOf } from '../src/pose.ts'
 import { END, START } from '../src/readme.ts'
 import { type DexRecord, parseRecord, RECORD_FILE } from '../src/record.ts'
 import { drawScenery } from '../src/scenery.ts'
@@ -42,6 +41,7 @@ import {
   toggleVisible,
   toYaml,
 } from './plan.ts'
+import { drawBackdrop, drawCrowd, drawStanding, GITHUB_MARK, pickCrowd } from './scene.ts'
 
 const { VITE_GITHUB_CLIENT_ID: clientId, VITE_GITHUB_APP: app } = import.meta.env
 const canLogin = Boolean(clientId && app)
@@ -74,11 +74,6 @@ const entryOf = (slug: string) => record.farm.find(({ pig }) => pig.slug === slu
 const inFarm = () => record.farm.filter(({ pig }) => plan.pigs.includes(pig.slug))
 const inTab = (name: string) =>
   record.farm.filter((entry) => (name === MET_TAB ? isMet(entry) : entry.pig.kind === name))
-
-function drawStanding({ pig, state }: FarmPig): string {
-  const { shown, lying, drop } = poseOf(pig, state)
-  return `<g transform="translate(0 ${drop})">${pixelsToSvg(drawPig(shown, { lying }))}</g>`
-}
 
 function paintFarm() {
   $('farm').innerHTML = drawFarm(inFarm(), plan.background ?? today)
@@ -196,14 +191,15 @@ function openPig(slug: string) {
   if (!dialog.open) dialog.showModal()
 }
 
-const LOGIN_BUTTON =
-  '<button class="sign" type="button" data-login>GitHub으로 로그인하고 저장</button>'
+const LOGIN_BUTTON = `<button class="sign github" type="button" data-login>${GITHUB_MARK}GitHub으로 로그인하고 저장</button>`
 const PROFILE_LINK = () =>
   `<a class="sign" href="https://github.com/${record.login}" target="_blank" rel="noopener">프로필 보기</a>`
 
 function showSaving(text: string, actions = '') {
   $('saving-text').textContent = text
   $('saving-acts').innerHTML = actions
+  $('leaving').innerHTML = drawCrowd(inFarm())
+  $('leaving').classList.toggle('busy', isSaving)
   $('yaml').textContent = toYaml(record, plan)
   const dialog = $<HTMLDialogElement>('saving')
   if (!dialog.open) dialog.showModal()
@@ -428,8 +424,8 @@ async function open(user: string): Promise<boolean> {
 
 async function start() {
   $('marks').textContent = `${START}\n${END}`
-  $('scenery').innerHTML =
-    `<svg viewBox="0 0 ${FARM_COLUMNS} ${FARM_ROWS}" shape-rendering="crispEdges">${drawFarmScenery(today)}</svg>`
+  $('scenery').innerHTML = drawBackdrop(today)
+  $('greeters').innerHTML = drawCrowd(pickCrowd(['ghost', 'basic', 'spotted', 'dart']))
   const query = new URLSearchParams(location.search)
   const isBack = ['code', 'error', 'installation_id'].some((name) => query.has(name))
   const pending = isBack ? takePending() : undefined

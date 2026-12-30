@@ -47,19 +47,22 @@
       </section>
     </main>
 
-    <main id="gate">
-      <div id="scenery" aria-hidden="true"></div>
-      <form id="find" action="./">
-        <h1>꿀꿀커밋 돼지 도감</h1>
-        <p id="message" role="status">불러오고 있어요</p>
-        <div id="ask" hidden>
-          <label for="user">GitHub 아이디</label>
-          <div class="row">
-            <input id="user" name="user" required autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="39" />
-            <button class="sign" type="submit">도감 보기</button>
+    <main id="gate" class="scene">
+      <div class="backdrop" id="scenery" aria-hidden="true"></div>
+      <div class="board posts">
+        <div class="crowd" id="greeters" aria-hidden="true"></div>
+        <form class="notice" id="find" action="./">
+          <h1>꿀꿀커밋 돼지 도감</h1>
+          <p id="message" role="status">불러오고 있어요</p>
+          <div id="ask" hidden>
+            <label for="user">GitHub 아이디</label>
+            <div class="row">
+              <input id="user" name="user" required autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="39" />
+              <button class="sign" type="submit">도감 보기</button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </main>
 
     <dialog id="pig" aria-label="돼지 카드">
@@ -71,7 +74,9 @@
     </dialog>
 
     <dialog id="saving" aria-labelledby="saving-title">
-      <div class="paper">
+      <div class="board">
+        <div class="crowd" id="leaving" aria-hidden="true"></div>
+        <div class="notice">
         <h2 id="saving-title">프로필에 저장</h2>
         <p id="saving-text" role="status"></p>
         <div class="row" id="saving-acts"></div>
@@ -90,6 +95,7 @@
           </div>
         </details>
         <button class="plain" type="button" data-close>닫기</button>
+        </div>
       </div>
     </dialog>
     <div id="toast" role="status"></div>

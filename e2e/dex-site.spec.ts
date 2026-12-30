@@ -190,7 +190,7 @@ for (const width of [360, 768, 1440]) {
       page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(await overflow()).toBe(0)
     await page.getByRole('button', { name: '프로필에 저장' }).click()
-    const box = await page.locator('#saving .paper').boundingBox()
+    const box = await page.locator('#saving .board').boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
   })
