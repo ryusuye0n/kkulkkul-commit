@@ -26,12 +26,24 @@ const update = (extra = {}, warn = vi.fn()) =>
   })
 
 describe('프로필 새로 그리기', () => {
-  it('설정이 없어도 카드와 만난 돼지 기록을 만든다', async () => {
+  it('설정이 없어도 카드, 도감, 만난 돼지 기록을 만든다', async () => {
     await update()
     expect(await readdir(folder)).toEqual(['kkulkkul'])
-    expect((await readdir(join(folder, 'kkulkkul'))).sort()).toEqual(['card.svg', 'met.json'])
+    expect((await readdir(join(folder, 'kkulkkul'))).sort()).toEqual([
+      'DEX.md',
+      'card.svg',
+      'met.json',
+      'pigs',
+      'tiles',
+    ])
     expect(await read('kkulkkul/card.svg')).toMatch(/^<svg .*<title>me · .*<\/svg>\n$/)
     expect(await read('kkulkkul/met.json')).toBe('{\n  "basic": "2026-06-30"\n}\n')
+    expect(await read('kkulkkul/DEX.md')).toMatch(
+      /^# 돼지 도감\n.*github\.com\/me\).*<\/details>\n$/s,
+    )
+    expect(await read('kkulkkul/pigs/basic.md')).toContain('2026년 6월 30일에 만남')
+    expect(await read('kkulkkul/pigs/basic.svg')).toMatch(/^<svg .*<\/svg>\n$/)
+    expect(await read('kkulkkul/tiles/go.svg')).toMatch(/^<svg .*500개 남음<\/title>.*<\/svg>\n$/)
   })
 
   it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {

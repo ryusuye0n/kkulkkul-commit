@@ -28,6 +28,25 @@ describe('농장', () => {
     expect(get(again, 'unicorn')?.metOn).toBe('2025-05-05')
   })
 
+  it('언어 돼지는 그 언어 커밋을, 나머지는 만난 날부터의 커밋을 함께한 것으로 센다', () => {
+    const go = { languages: ['Go'] }
+    const commits = [
+      commit('2026-06-01', go),
+      commit('2026-06-02', go),
+      commit('2026-06-02', go),
+      commit('2026-06-02'),
+      commit('2026-06-03'),
+    ]
+    const met = { ninja: '2026-06-02', unicorn: '2026-06-04' }
+    const farm = buildFarm(activity({ commits }), { now, met })
+    const together = (slug: string) => get(farm, slug)?.together
+    expect(together('basic')).toEqual({ commits: 5, bestDay: 3 })
+    expect(together('go')).toEqual({ commits: 3, bestDay: 2 })
+    expect(together('ninja')).toEqual({ commits: 4, bestDay: 3 })
+    expect(together('unicorn')).toEqual({ commits: 0, bestDay: 0 })
+    expect(together('golden')).toEqual({ commits: 0, bestDay: 0 })
+  })
+
   it('저장할 값에는 만난 돼지만 들어간다', () => {
     const farm = buildFarm(activity({ commits: [commit('2026-06-30')], stars: 100 }), { now })
     expect(metDays(farm)).toEqual({ basic: '2026-06-30', unicorn: '2026-06-30' })

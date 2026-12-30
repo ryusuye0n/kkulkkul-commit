@@ -102,9 +102,11 @@ jobs:
         with:
           commit: 'false'
 
-      - name: 카드가 만들어졌는지 확인
+      - name: 카드와 도감이 만들어졌는지 확인
         run: |
           grep -q '<title>' kkulkkul/card.svg
+          grep -q 'pigs/basic.md' kkulkkul/DEX.md
+          test "$(ls kkulkkul/pigs/*.svg kkulkkul/tiles/*.svg | wc -l)" -eq 132
           jq -e '.basic' kkulkkul/met.json
 
   audit:
