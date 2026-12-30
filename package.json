@@ -1,0 +1,25 @@
+{
+  "name": "kkulkkul-commit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "커밋을 먹고 자라는 GitHub 프로필 돼지 카드",
+  "license": "MIT",
+  "author": "ryusuye0n",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "vitest run",
+    "check:pr": "node scripts/check-pr.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.10",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
