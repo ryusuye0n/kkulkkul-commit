@@ -14,8 +14,8 @@ type LocalCommit = Commit & LocalTime
 
 /** 비율은 커밋 하나로 100%가 되지 않게 항상 100개를 기준으로 센다. */
 const RATIO_WINDOW = 100
-/** 얼룩돼지에서 이만큼 커밋한 언어만 쓴 것으로 본다. */
-const LANGUAGE_MINIMUM = 10
+/** 이만큼 커밋한 언어만 제대로 쓴 것으로 본다. */
+export const LANGUAGE_MINIMUM = 10
 /** 우주 돼지에서 이만큼 스타를 받은 레포를 오픈소스로 본다. */
 const OPEN_SOURCE_STARS = 100
 const YEAR = 365
@@ -23,6 +23,9 @@ const YEAR = 365
 // 제목 앞의 이모지, 괄호 같은 기호는 건너뛴다.
 const FIX = /^[^\p{L}\p{N}]*(bug|hot)?fix(es|ed)?(?![\p{L}\p{N}])|^(🐛|🚑|:bug:|:ambulance:)/iu
 const HOTFIX = /^[^\p{L}\p{N}]*hotfix(?![\p{L}\p{N}])|^(🚑|:ambulance:)/iu
+export const isFix = (title: string): boolean => FIX.test(title)
+export const isDawn = (hour: number): boolean => hour < 6
+
 const DEPLOY = /\b(deploy|release)|배포|릴리[즈스]/i
 
 /** 날짜순으로 더해 가다가 need에 닿은 날을 찾는다. */
@@ -137,8 +140,8 @@ export function measureProgress(
         daysOf(() => true),
         need,
       ),
-    black: (need) => ratio(commits, (commit) => commit.hour < 6, need),
-    bandage: (need) => ratio(commits, (commit) => FIX.test(commit.title), need),
+    black: (need) => ratio(commits, (commit) => isDawn(commit.hour), need),
+    bandage: (need) => ratio(commits, (commit) => isFix(commit.title), need),
     'wild-boar': (need) =>
       accumulate(
         pullRequests.map((pr) => ({ day: clock(pr.createdAt).day, amount: pr.forcePushes })),
