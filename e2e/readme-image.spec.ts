@@ -1,7 +1,8 @@
 // README는 SVG를 <img>로만 보여 준다. 진짜 브라우저에서 같은 방식으로 띄워 도트가 제대로 나오는지 본다.
 import { expect, type Page, test } from '@playwright/test'
+import { CARD_HEIGHT, CARD_WIDTH, drawCard } from '../src/card.ts'
 import { textToSvg } from '../src/glyphs.ts'
-import { PIGS } from '../src/pigs.ts'
+import { findPig, PIGS } from '../src/pigs.ts'
 import { drawPig, pixelsToSvg, SPRITE_HEIGHT, SPRITE_WIDTH } from '../src/sprite.ts'
 
 const svg = (width: number, height: number, body: string) =>
@@ -51,4 +52,36 @@ test('글씨가 글꼴 없이 이미지 안에 나온다', async ({ page }) => {
   const [cells = {}] = await paint(page, [svg(60, 16, text)])
   expect(Object.keys(cells).length).toBeGreaterThan(60)
   expect(Object.values(cells)).toContain('#2b1d24')
+})
+
+test('능력치 카드가 이미지로 뜨고 글자와 돼지가 제자리에 있다', async ({ page }) => {
+  const pig = findPig('kotlin')
+  if (!pig) throw new Error('Kotlin 돼지가 없다')
+  const card = drawCard({
+    ability: {
+      stats: { 먹성: 88, 꾸준함: 91, 해결력: 79, 협동심: 72, 잡식성: 83, 청소력: 90 },
+      overall: 84,
+      best: '꾸준함',
+      type: '새벽형',
+    },
+    pig,
+    state: '산책',
+    metCount: 18,
+    name: '<돼지> & 농장주',
+  })
+  const [cells = {}] = await paint(page, [card])
+  // 카드는 이미지 맨 아래까지 꽉 찬다.
+  expect(cells[`${CARD_WIDTH / 2},${CARD_HEIGHT - 1}`]).toBe('#2b1d24')
+  // 귀 사이와 아래 모서리는 투명하다.
+  expect(cells['240,8']).toBeUndefined()
+  expect(cells['40,700']).toBeUndefined()
+  for (const [key, color] of drawPig(pig)) {
+    const [x = 0, y = 0] = key.split(',').map(Number)
+    expect(cells[`${52 + x * 9 + 4},${89 + y * 9 + 4}`], key).toBe(color)
+  }
+  // 가장 높은 능력치만 어두운 칸에 노란 숫자로 나온다.
+  const yellow = Object.entries(cells).filter(([, color]) => color === '#ffd24a')
+  const rows = yellow.map(([key]) => Number(key.split(',')[1]))
+  expect(Math.min(...rows)).toBeGreaterThan(490)
+  expect(Math.max(...rows)).toBeLessThan(537)
 })
