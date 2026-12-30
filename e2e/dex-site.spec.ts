@@ -25,6 +25,8 @@ async function visit(
   )
   const events: string[] = []
   await page.route(`${SITE}api/stats`, (route) => {
+    // sendBeacon(ping)으로 보내면 Firefox에서 서버가 받지 않는다.
+    expect(route.request().resourceType()).toBe('fetch')
     events.push(route.request().postData() ?? '')
     return route.fulfill({ status: 204 })
   })
@@ -110,6 +112,14 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
   await expect(page).toHaveURL(`${SITE}?user=me`)
 })
 
+test('첫 화면에서 아이디를 적고 들어가도 한 번 들어온 것으로 센다', async ({ page }) => {
+  const { events } = await visit(page, { path: '' })
+  await page.getByLabel('GitHub 아이디').fill('me')
+  await page.getByRole('button', { name: '도감 보기' }).click()
+  await expect(page.locator('#ranch')).toBeVisible()
+  await expect.poll(() => events).toEqual(['visit', 'open'])
+})
+
 /** 로그인과 저장을 흉내 낸다. 저장한 내용은 stored에 남는다. */
 async function fakeGitHub(
   page: Page,
@@ -170,9 +180,10 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   await expect(page.locator('#farm')).toHaveClass('off')
   // 토큰은 브라우저에 남기지 않는다.
   expect(
-    await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }])),
-  ).toBe('[{},{}]')
-  expect(events).toEqual(['visit', 'open', 'try', 'open', 'try', 'save'])
+    await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)]),
+  ).toEqual(['kkulkkul-sent'])
+  expect(await page.evaluate(() => sessionStorage.getItem('kkulkkul-sent'))).not.toContain('secret')
+  expect(events).toEqual(['visit', 'open', 'try', 'save'])
   expect(problems).toEqual([])
 })
 

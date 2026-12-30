@@ -460,8 +460,7 @@ async function start() {
   const query = new URLSearchParams(location.search)
   const isBack = ['code', 'error', 'installation_id'].some((name) => query.has(name))
   const pending = isBack ? takePending() : undefined
-  // 로그인하고 돌아온 것은 새로 들어온 것이 아니다.
-  if (!pending) track('visit')
+  track('visit')
   const user = pending?.login ?? query.get('user')?.trim() ?? ''
   // 한 번 쓴 로그인 코드가 주소와 방문 기록에 남지 않게 한다.
   if (isBack) history.replaceState(null, '', user ? `?user=${encodeURIComponent(user)}` : './')
