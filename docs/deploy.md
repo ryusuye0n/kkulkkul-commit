@@ -21,6 +21,7 @@
 | Callback URL | `https://kkulkkul-commit.vercel.app/` |
 | Expire user authorization tokens | 켜기 |
 | Setup URL | `https://kkulkkul-commit.vercel.app/` |
+| Redirect on update | 켜기 |
 | Webhook → Active | 끄기 |
 | Repository permissions → Contents | Read and write |
 | Where can this GitHub App be installed? | Any account |
