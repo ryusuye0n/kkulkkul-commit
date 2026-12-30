@@ -2,7 +2,69 @@
 
 GitHub 커밋을 먹고 자라는 돼지를 프로필 README에 카드로 보여 줍니다.
 
-아직 만드는 중입니다. 진행 상황은 이슈에서 볼 수 있습니다.
+아직 만드는 중입니다. 지금은 능력치 카드만 쓸 수 있고, 도감과 농장은 이슈에서 진행 상황을 볼 수 있습니다.
+
+## 사용법
+
+내 아이디와 이름이 같은 프로필 레포(`아이디/아이디`)에서 합니다.
+
+1. `.github/workflows/kkulkkul.yml` 파일을 만듭니다.
+
+   ```yaml
+   name: 꿀꿀커밋
+
+   on:
+     schedule:
+       - cron: '17 */3 * * *' # 3시간마다
+     workflow_dispatch:
+
+   permissions:
+     contents: write
+
+   concurrency:
+     group: kkulkkul
+
+   jobs:
+     update:
+       runs-on: ubuntu-latest
+       timeout-minutes: 15
+       steps:
+         - uses: actions/checkout@v7
+         - uses: ryusuye0n/kkulkkul-commit@main
+   ```
+
+2. 레포의 **Actions** 탭에서 **꿀꿀커밋**을 골라 **Run workflow**를 누릅니다. 다 돌면 `kkulkkul/card.svg`가 생깁니다.
+
+3. 프로필 `README.md`에 카드를 넣습니다.
+
+   ```html
+   <img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드">
+   ```
+
+카드는 공개 레포의 기록으로만 그리고, 바뀐 것이 있을 때만 커밋합니다. `kkulkkul/met.json`은 지금까지 만난 돼지 기록이니 지우지 마세요.
+
+### 카드 꾸미기
+
+프로필 레포에 `pigs.yml`을 만들면 됩니다. 필요한 줄만 적어도 됩니다.
+
+```yaml
+대표 돼지: Kotlin # 만난 돼지만 고를 수 있고, 안 적으면 가장 많이 쓴 언어 돼지가 나옵니다
+이름: 돼지 농장주
+한 줄 소개: 커밋으로 돼지 키우는 중
+```
+
+### 능력치
+
+최근 1년 기록으로 계산합니다. 처음에는 빨리 오르고 뒤로 갈수록 천천히 오릅니다.
+
+| 능력치 | 99점 기준 |
+|---|---|
+| 먹성 | 커밋 2,000개 |
+| 꾸준함 | 커밋한 날 300일, 60일 연속 |
+| 해결력 | fix 커밋과 닫은 이슈 500개 |
+| 협동심 | 리뷰와 머지된 PR 700개 |
+| 잡식성 | 10번 이상 쓴 언어 8개 |
+| 청소력 | 지운 코드 50,000줄 |
 
 ## 라이선스
 

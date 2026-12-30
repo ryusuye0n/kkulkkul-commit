@@ -1,0 +1,65 @@
+// 프로필 레포 폴더에 카드와 만난 돼지 기록을 새로 쓴다.
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Activity } from './activity.ts'
+import { drawCard } from './card.ts'
+import { buildFarm, type MetDays, metDays } from './farm.ts'
+import { buildCard } from './profile.ts'
+import { parseSettings } from './settings.ts'
+
+export const SETTINGS_FILE = 'pigs.yml'
+/** 결과 파일을 모아 두는 폴더 */
+export const OUTPUT_FOLDER = 'kkulkkul'
+const MET_FILE = 'met.json'
+
+export interface UpdateOptions {
+  /** 프로필 레포를 내려받은 폴더 */
+  folder: string
+  collect: () => Promise<Activity>
+  now?: Date
+  warn?: (message: string) => void
+}
+
+async function readIfExists(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+}
+
+function parseMet(text: string): MetDays {
+  let met: unknown
+  try {
+    met = JSON.parse(text)
+  } catch {
+    met = undefined
+  }
+  const isValid =
+    typeof met === 'object' &&
+    met !== null &&
+    Object.values(met).every((day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day)))
+  // 잘못된 기록을 덮어쓰면 지금까지 만난 돼지를 잃는다.
+  if (!isValid)
+    throw new Error(`${OUTPUT_FOLDER}/${MET_FILE}을 읽을 수 없다. 이전 버전으로 되돌린다`)
+  return met as MetDays
+}
+
+export async function updateProfile(options: UpdateOptions): Promise<void> {
+  const { folder, collect, now = new Date(), warn = console.warn } = options
+  const output = join(folder, OUTPUT_FOLDER)
+  const [settings, met] = await Promise.all([
+    readIfExists(join(folder, SETTINGS_FILE)),
+    readIfExists(join(output, MET_FILE)),
+  ])
+  const known = met === undefined ? {} : parseMet(met)
+
+  const activity = await collect()
+  const farm = buildFarm(activity, { met: known, now })
+  const card = buildCard(activity, farm, { settings: parseSettings(settings ?? ''), now, warn })
+
+  await mkdir(output, { recursive: true })
+  await writeFile(join(output, 'card.svg'), `${drawCard(card)}\n`)
+  await writeFile(join(output, MET_FILE), `${JSON.stringify(metDays(farm), null, 2)}\n`)
+}

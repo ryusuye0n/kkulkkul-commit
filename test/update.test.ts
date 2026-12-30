@@ -1,0 +1,86 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { updateProfile } from '../src/update.ts'
+import { activity, commit, repeat, seoul } from './fixtures.ts'
+
+const now = new Date(seoul('2026-06-30'))
+let folder = ''
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'update-test-'))
+})
+afterEach(() => rm(folder, { recursive: true, force: true }))
+
+const read = (name: string) => readFile(join(folder, name), 'utf8')
+const writeMet = async (text: string) => {
+  await mkdir(join(folder, 'kkulkkul'), { recursive: true })
+  await writeFile(join(folder, 'kkulkkul/met.json'), text)
+}
+const update = (extra = {}, warn = vi.fn()) =>
+  updateProfile({
+    folder,
+    now,
+    warn,
+    collect: async () => activity({ commits: [commit('2026-06-30')], ...extra }),
+  })
+
+describe('프로필 새로 그리기', () => {
+  it('설정이 없어도 카드와 만난 돼지 기록을 만든다', async () => {
+    await update()
+    expect(await readdir(folder)).toEqual(['kkulkkul'])
+    expect((await readdir(join(folder, 'kkulkkul'))).sort()).toEqual(['card.svg', 'met.json'])
+    expect(await read('kkulkkul/card.svg')).toMatch(/^<svg .*<title>me · .*<\/svg>\n$/)
+    expect(await read('kkulkkul/met.json')).toBe('{\n  "basic": "2026-06-30"\n}\n')
+  })
+
+  it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {
+    await writeFile(join(folder, 'pigs.yml'), '이름: 농장주\n대표 돼지: Kotlin\n')
+    const warn = vi.fn()
+    await update({}, warn)
+    expect(await read('kkulkkul/card.svg')).toContain('<title>농장주 · ')
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
+  it('전에 만난 돼지는 조건이 모자라도 남는다', async () => {
+    await writeMet('{"unicorn":"2025-05-05"}')
+    await update()
+    expect(JSON.parse(await read('kkulkkul/met.json'))).toEqual({
+      basic: '2026-06-30',
+      unicorn: '2025-05-05',
+    })
+  })
+
+  it('같은 기록이면 파일이 똑같다', async () => {
+    const commits = repeat(3, () => commit('2026-06-29'))
+    await update({ commits })
+    const first = [await read('kkulkkul/card.svg'), await read('kkulkkul/met.json')]
+    await update({ commits })
+    expect([await read('kkulkkul/card.svg'), await read('kkulkkul/met.json')]).toEqual(first)
+  })
+
+  it.each([
+    '<<<<<<< HEAD',
+    'null',
+    '"a"',
+    '{"basic":1}',
+    '{"basic":"2026-06-30","mini":"x2026-06-30"}',
+    '{"basic":"2026-06-300"}',
+  ])('만난 돼지 기록이 깨졌으면(%s) 덮어쓰지 않고 멈춘다', async (broken) => {
+    await writeMet(broken)
+    await expect(update()).rejects.toThrow('kkulkkul/met.json을 읽을 수 없다')
+    expect(await read('kkulkkul/met.json')).toBe(broken)
+    expect(await readdir(join(folder, 'kkulkkul'))).toEqual(['met.json'])
+  })
+
+  it('설정을 읽을 수 없으면 멈춘다', async () => {
+    await mkdir(join(folder, 'pigs.yml'))
+    await expect(update()).rejects.toThrow()
+  })
+
+  it('기록을 모으지 못하면 파일을 건드리지 않는다', async () => {
+    const collect = () => Promise.reject(new Error('GitHub 오류'))
+    await expect(updateProfile({ folder, now, collect })).rejects.toThrow('GitHub 오류')
+    expect(await readdir(folder)).toEqual([])
+  })
+})

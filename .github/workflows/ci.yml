@@ -87,6 +87,26 @@ jobs:
             test-results
           if-no-files-found: ignore
 
+  action:
+    name: action
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 의존성 설치 없이 Action 실행 (커밋은 하지 않는다)
+        uses: ./
+        with:
+          commit: 'false'
+
+      - name: 카드가 만들어졌는지 확인
+        run: |
+          grep -q '<title>' kkulkkul/card.svg
+          jq -e '.basic' kkulkkul/met.json
+
   audit:
     name: audit
     runs-on: ubuntu-latest
