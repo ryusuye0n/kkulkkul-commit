@@ -212,7 +212,7 @@ test('README에 표시가 없으면 넣을 두 줄을 보여 준다', async ({ p
   await expect(page.locator('#marks')).toHaveText(`${START}\n${END}`)
 })
 
-for (const width of [360, 768, 1440]) {
+for (const width of [320, 360, 768, 1440]) {
   test(`너비 ${width}에서 가로로 넘치지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await visit(page)
