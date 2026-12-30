@@ -30,6 +30,14 @@ export function dots(rect: Rect, list: readonly Dot[], color: string): void {
 
 const PINK: Palette = ['#f7b6c6', '#d98aa0', '#ec839c']
 
+/** 몸 색과 그림자 색 */
+export function colorsOf({ body }: Pick<Pig, 'body'>): readonly [body: string, shade: string] {
+  if (body === 'mini') return ['#f7bccb', '#dc8fa5']
+  if (body === 'ham') return ['#c9674a', '#9c4433']
+  const [main, shade] = body ?? PINK
+  return [main, shade]
+}
+
 function drawMini(rect: Rect): void {
   const d = '#dc8fa5'
   const n = '#ee8ba3'

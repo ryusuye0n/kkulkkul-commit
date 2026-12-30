@@ -67,7 +67,8 @@
 - 뮤테이션 테스트: `npm run test:mutation` (코드를 일부러 망가뜨려 테스트가 잡는지 본다. 80%보다 낮으면 실패한다)
 - 브라우저 테스트: `npm run test:e2e` (설치된 Chrome으로 SVG가 이미지로 제대로 뜨는지 본다)
 - 의존성 취약점 검사: `npm run audit:prod`
-- 글자 데이터 다시 만들기: `npm run build:glyphs` (Galmuri 버전을 올렸을 때만 실행한다)
+- 카드 미리보기: `GITHUB_TOKEN=$(gh auth token) npm run card -- <사용자 이름> [pigs.yml 경로]` (`reports/card.svg`에 저장한다)
+- 글자 데이터 다시 만들기: `npm run build:glyphs` (글꼴 패키지 버전을 올렸을 때만 실행한다)
 - PR 규칙 검사: CI의 `pr-rules`가 `npm run check:pr`로 실행한다. 규칙은 `scripts/pr-rules.ts`에 있다.
 
 ## 코드 스타일
