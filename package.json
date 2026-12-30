@@ -17,6 +17,7 @@
     "check:pr": "node scripts/check-pr.ts",
     "build:glyphs": "node scripts/build-glyphs.ts",
     "activity": "node scripts/print-activity.ts",
+    "card": "node scripts/draw-card.ts",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
     "test:e2e": "playwright test",
