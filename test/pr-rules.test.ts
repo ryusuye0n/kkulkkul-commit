@@ -96,7 +96,7 @@ describe('checkTitle', () => {
   })
 
   it('형식이 틀리면 쓸 수 있는 type을 알려 준다', () => {
-    const list = 'feat, fix, docs, chore, refactor, test'
+    const list = 'feat, fix, docs, chore, refactor, test, style'
     expect(checkTitle('설명')[0]).toContain(list)
     expect(checkCommit('설명')[0]).toContain(list)
     expect(checkBranch('main', null)[0]).toContain('현재: `main`')
@@ -166,7 +166,7 @@ describe('checkCommit', () => {
   })
 
   it.each([
-    ['모르는 type', 'style: 줄 정리'],
+    ['모르는 type', 'perf: 줄 정리'],
     ['gitmoji 형식', '✨ :: 대운 계산 추가'],
     ['type 없음', '대운 계산 추가'],
     ['콜론 뒤 공백 없음', 'feat:대운 계산 추가'],

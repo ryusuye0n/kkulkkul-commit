@@ -1,7 +1,7 @@
 // PR 제목, 브랜치 이름, 커밋 메시지, 본문이 CLAUDE.md의 규칙을 지키는지 판단한다.
 // 입출력 없이 문자열만 다루는 순수 함수라서 단위 테스트로 규칙을 검증한다.
 
-export const TYPES = ['feat', 'fix', 'docs', 'chore', 'refactor', 'test'] as const
+export const TYPES = ['feat', 'fix', 'docs', 'chore', 'refactor', 'test', 'style'] as const
 
 export type ChangeType = (typeof TYPES)[number]
 
