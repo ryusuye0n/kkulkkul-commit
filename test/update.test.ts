@@ -159,6 +159,19 @@ describe('프로필 새로 그리기', () => {
     })
   })
 
+  it('읽지 못한 레포가 있으면 새로 만난 돼지를 남기지 않고, 다 읽었을 때 남긴다', async () => {
+    const known = { unicorn: '2025-05-05' }
+    await writeMet(JSON.stringify(known))
+    const old = commit('2020-01-01')
+    await update({ commits: [old], skippedRepositories: 1 })
+    expect(JSON.parse(await read('kkulkkul/met.json'))).toEqual(known)
+
+    await update({ commits: [old, commit('2020-01-02')] })
+    const met = JSON.parse(await read('kkulkkul/met.json'))
+    expect(met).toMatchObject({ ...known, basic: '2020-01-01' })
+    expect(met).toHaveProperty('ham')
+  })
+
   it('같은 기록이면 파일이 똑같다', async () => {
     const commits = repeat(3, () => commit('2026-06-29'))
     await update({ commits })
