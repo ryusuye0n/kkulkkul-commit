@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`걷기 > 움직임의 CSS가 그대로다 1`] = `"@keyframes move3{0%{transform:translateX(0px)}28.69%{transform:translateX(0px);animation-timing-function:steps(5)}31.25%{transform:translateX(-20px)}47.03%{transform:translateX(-20px);animation-timing-function:steps(15)}54.71%{transform:translateX(40px)}81.25%{transform:translateX(40px);animation-timing-function:steps(10)}86.37%{transform:translateX(0px)}to{transform:translateX(0px)}}.move3{animation:move3 13.94s linear infinite}@keyframes turn3{0%,81.25%{transform:scaleX(-1)}47.03%{transform:scaleX(1)}}.turn3{animation:turn3 13.94s step-end infinite}@keyframes bob3{0%,29.97%,47.99%,49.91%,51.83%,53.75%,82.53%,85.09%{transform:none}28.69%,47.03%,48.95%,50.87%,52.79%,81.25%,83.81%{transform:translateY(4px)}}.bob3{animation:bob3 13.94s step-end infinite}@keyframes front3{0%,29.97%,47.99%,49.91%,51.83%,53.75%,82.53%,85.09%{transform:none}28.69%,47.03%,48.95%,50.87%,52.79%,81.25%,83.81%{transform:translateY(-1px)}}.front3{animation:front3 13.94s step-end infinite}@keyframes back3{0%,31.25%,48.95%,50.87%,52.79%,54.71%,83.81%,86.37%{transform:none}29.97%,47.99%,49.91%,51.83%,53.75%,82.53%,85.09%{transform:translateY(-1px)}}.back3{animation:back3 13.94s step-end infinite}@keyframes text3{0%,81.25%{opacity:1}47.03%{opacity:0}}.text3{animation:text3 13.94s step-end infinite}"`;
+
+exports[`걷기 > 움직임의 CSS가 그대로다 2`] = `
+[
+  "@keyframes fall{to{transform:translate(120px,736px)}}.fall0{animation:fall 13s steps(184) infinite}.fall1{animation:fall 10s steps(184) infinite}.fall2{animation:fall 8.4s steps(184) infinite}.fall3{animation:fall 7s steps(184) infinite}",
+  "",
+  "@keyframes fall{to{transform:translate(120px,736px)}}.fall0{animation:fall 13s steps(184) infinite}.fall1{animation:fall 10s steps(184) infinite}.fall2{animation:fall 8.4s steps(184) infinite}.fall3{animation:fall 7s steps(184) infinite}",
+  "@keyframes fall{to{transform:translate(120px,736px)}}.fall0{animation:fall 13s steps(184) infinite}.fall1{animation:fall 10s steps(184) infinite}.fall2{animation:fall 8.4s steps(184) infinite}.fall3{animation:fall 7s steps(184) infinite}",
+]
+`;
+
+exports[`농장 그림 > 확정된 농장 그림과 같다 1`] = `
+[
+  "32411415b7e0b2fd",
+  "c2d86cc6b3085d3b",
+  "68e9edec4705775f",
+  "90f24952f9a2949e",
+  "19a19a5dd1fde4c2",
+  "bfa6db8b8e96612a",
+]
+`;

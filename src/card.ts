@@ -1,7 +1,8 @@
 // 프로필에 올리는 능력치 카드를 그린다. 좌표는 Figma 시안의 0-1 구역과 같다.
 import { type Font, measureText, type TextOptions, textToSvg } from './glyphs.ts'
-import { findPig, PIGS, type Pig } from './pigs.ts'
-import { colorsOf, drawPig, INK, pixelsToSvg, runs, type SpriteOptions } from './sprite.ts'
+import { PIGS, type Pig } from './pigs.ts'
+import { poseOf } from './pose.ts'
+import { colorsOf, drawPig, INK, pixelsToSvg, runs } from './sprite.ts'
 import type { PigState } from './state.ts'
 import { type Ability, type DeveloperType, STAT_NAMES, type StatName } from './stats.ts'
 
@@ -34,8 +35,6 @@ const SCORE_CENTER = 364
 const TEXT_WIDTH = 368
 
 const PIG_CELL = 9
-/** 엎드리면 다리 길이만큼 내려와 땅에 닿는다. */
-const LEG_ROWS = 3
 
 const INTROS: Readonly<Record<DeveloperType, string>> = {
   새싹: '이제 막 시작했어요',
@@ -166,21 +165,10 @@ function drawFrame(pig: Pig): string {
     .join('')
 }
 
-const MEAT: Partial<Record<PigState, string>> = {
-  삼겹살: 'samgyeopsal',
-  돈가스: 'donkatsu',
-  햄: 'ham',
-}
-
 function drawPose(pig: Pig, state: PigState): string {
-  const meat = MEAT[state]
-  const lying: SpriteOptions['lying'] =
-    state === '낮잠' ? 'closed' : state === '배고픔' ? 'open' : undefined
-  const shown = (meat && findPig(meat)) || pig
-  // 미니피그와 햄은 엎드린 그림이 없다.
-  const drop = lying && typeof shown.body !== 'string' ? LEG_ROWS * PIG_CELL : 0
+  const { shown, lying, drop } = poseOf(pig, state)
   const pixels = pixelsToSvg(drawPig(shown, { lying }))
-  return `<g transform="translate(52 ${89 + drop}) scale(${PIG_CELL})" shape-rendering="crispEdges">${pixels}</g>`
+  return `<g transform="translate(52 ${89 + drop * PIG_CELL}) scale(${PIG_CELL})" shape-rendering="crispEdges">${pixels}</g>`
 }
 
 type Style = readonly [font: Font, size: number]

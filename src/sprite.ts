@@ -146,7 +146,7 @@ export interface SpriteOptions {
 }
 
 export function drawPig(
-  pig: Pick<Pig, 'body' | 'draw'>,
+  pig: Pick<Pig, 'body' | 'draw' | 'lettering'>,
   { lying, flipLettering = false }: SpriteOptions = {},
 ): Pixels {
   const cells = new Map<string, string>()
@@ -165,7 +165,7 @@ export function drawPig(
     const palette = pig.body ?? PINK
     drawBody(rect, palette)
     pig.draw?.(
-      flipLettering
+      flipLettering && pig.lettering
         ? (x, y, width, height, color) => rect(14 - x - width, y, width, height, color)
         : rect,
     )

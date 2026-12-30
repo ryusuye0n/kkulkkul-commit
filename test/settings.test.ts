@@ -17,12 +17,17 @@ describe('pigs.yml 설정', () => {
       'constructor: x',
       '  이름: 들여쓴 값',
       '이름:붙여 씀',
-      '돼지:',
       '  - Dart',
+      '모르는 목록:',
+      '  - Dart',
+      '돼지:',
+      '  -',
+      '  - # 설명',
       '그냥 글',
     ]
     expect(parseSettings(text.join('\n'))).toEqual({})
     expect(parseSettings('')).toEqual({})
+    expect(parseSettings('- Dart')).toEqual({})
   })
 
   it.each([
@@ -38,5 +43,34 @@ describe('pigs.yml 설정', () => {
     ['시간: 새벽', '시간: 새벽'],
   ])('값 %s → %s', (value, expected) => {
     expect(parseSettings(`이름 : ${value}`).name).toBe(expected)
+  })
+
+  it('농장 설정을 읽는다', () => {
+    const text = [
+      '농장: 켜기 # 설명',
+      '최대: 8',
+      '돼지: # 꼭 나올 돼지',
+      '  - Kotlin',
+      '',
+      '  # 설명',
+      '- C#   # 요즘 쓰는 언어',
+      '나머지: 최근에 쓴 언어',
+      '  - Dart',
+    ]
+    expect(parseSettings(text.join('\n'))).toEqual({
+      farm: '켜기',
+      max: '8',
+      pigs: ['Kotlin', 'C#'],
+      rest: '최근에 쓴 언어',
+    })
+  })
+
+  it.each([
+    ['Kotlin', ['Kotlin']],
+    ['Kotlin, "C#",, Go', ['Kotlin', 'C#', 'Go']],
+    ['[Kotlin, Go] # 설명', ['Kotlin', 'Go']],
+    ['[]', undefined],
+  ])('한 줄로 적은 돼지 %s', (value, expected) => {
+    expect(parseSettings(`돼지: ${value}`).pigs).toEqual(expected)
   })
 })

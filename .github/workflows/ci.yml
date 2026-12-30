@@ -97,14 +97,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: 농장 켜기
+        run: 'echo "농장: 켜기" > pigs.yml'
+
       - name: 의존성 설치 없이 Action 실행 (커밋은 하지 않는다)
         uses: ./
         with:
           commit: 'false'
 
-      - name: 카드와 도감이 만들어졌는지 확인
+      - name: 카드, 도감, 농장이 만들어졌는지 확인
         run: |
           grep -q '<title>' kkulkkul/card.svg
+          grep -q '돼지 농장' kkulkkul/farm.svg
           grep -q 'pigs/basic.md' kkulkkul/DEX.md
           test "$(ls kkulkkul/pigs/*.svg kkulkkul/tiles/*.svg | wc -l)" -eq 132
           jq -e '.basic' kkulkkul/met.json

@@ -54,6 +54,23 @@ describe('프로필 새로 그리기', () => {
     expect(warn).toHaveBeenCalledOnce()
   })
 
+  it('농장을 켜면 오늘의 계절과 고른 돼지로 그린다', async () => {
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n돼지:\n  - 기본\n')
+    const warn = vi.fn()
+    await update({}, warn)
+    expect(await read('kkulkkul/farm.svg')).toMatch(
+      /^<svg .*<title>여름 돼지 농장 · 기본 돼지\(산책\)<\/title>.*<\/svg>\n$/,
+    )
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('농장 설정을 잘못 적으면 알려 준다', async () => {
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n최대: 99\n')
+    const warn = vi.fn()
+    await update({}, warn)
+    expect(warn).toHaveBeenCalledExactlyOnceWith('농장의 최대는 1부터 10까지 적는다: 99')
+  })
+
   it('전에 만난 돼지는 조건이 모자라도 남는다', async () => {
     await writeMet('{"unicorn":"2025-05-05"}')
     await update()

@@ -1,6 +1,8 @@
 // README는 SVG를 <img>로만 보여 준다. 진짜 브라우저에서 같은 방식으로 띄워 도트가 제대로 나오는지 본다.
 import { expect, type Page, test } from '@playwright/test'
 import { CARD_HEIGHT, CARD_WIDTH, drawCard } from '../src/card.ts'
+import { layOut, MAX_PIGS } from '../src/farm-layout.ts'
+import { drawFarm } from '../src/farm-view.ts'
 import { textToSvg } from '../src/glyphs.ts'
 import { drawPigCard, drawTile } from '../src/pig-card.ts'
 import { findPig, PIGS } from '../src/pigs.ts'
@@ -22,7 +24,7 @@ async function paint(page: Page, images: string[]): Promise<Record<string, strin
       const canvas = document.createElement('canvas')
       canvas.width = image.naturalWidth
       canvas.height = image.naturalHeight
-      const context = canvas.getContext('2d')
+      const context = canvas.getContext('2d', { willReadFrequently: true })
       if (!context) throw new Error('canvas를 쓸 수 없다')
       context.drawImage(image, 0, 0)
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
@@ -118,4 +120,85 @@ test('도감 칸과 돼지 카드가 이미지로 뜨고, 못 만난 돼지는 �
   expect(painted[0]?.['343,100']).toBeUndefined()
   expect(painted[0]?.['100,371']).toBeUndefined()
   expect(painted[2]?.['423,644']).toBe('#2b1d24')
+})
+
+test('농장이 이미지로 뜨고, 이미지 안에서 돼지가 걷고 눈이 내린다', async ({ page }) => {
+  const pig = findPig('go')
+  if (!pig) throw new Error('Go 돼지가 없다')
+  const farm = drawFarm([pigEntry(pig)], '겨울')
+  // 움직임을 빼면 돼지가 시안의 자리에 서 있다.
+  const [cells = {}] = await paint(page, [farm.replace(/<style>.*<\/style>/, '')])
+  const [slot] = layOut(1)
+  for (const [key, color] of drawPig(pig)) {
+    const [x = 0, y = 0] = key.split(',').map(Number)
+    const at = [(slot?.x ?? 0) + x * 8 + 4, (slot?.y ?? 0) + y * 8 + 4]
+    // 눈송이가 덮은 칸은 건너뛴다.
+    if (['#ffffff', '#e2ecf8'].includes(cells[at.join()] ?? '')) continue
+    expect(cells[at.join()], key).toBe(color)
+  }
+
+  await page.setViewportSize({ width: 1360, height: 736 })
+  await page.setContent(
+    `<body style="margin:0"><img src="data:image/svg+xml,${encodeURIComponent(farm)}">`,
+  )
+  const look = async (clip: { x: number; y: number; width: number; height: number }) =>
+    (await page.screenshot({ clip })).toString('base64')
+  const sky = { x: 300, y: 0, width: 600, height: 200 }
+  const ground = { x: 170, y: 380, width: 1100, height: 210 }
+  const before = [await look(sky), await look(ground)]
+  await expect.poll(() => look(sky)).not.toBe(before[0])
+  await expect.poll(() => look(ground)).not.toBe(before[1])
+})
+
+test('움직임을 줄이도록 설정한 사람에게는 농장이 멈춰 있다', async ({ playwright, channel }) => {
+  // reducedMotion 흉내는 이미지 안까지 닿지 않아서 브라우저 설정으로 켠다.
+  const browser = await playwright.chromium.launch({
+    channel,
+    args: ['--force-prefers-reduced-motion'],
+  })
+  const page = await browser.newPage({ reducedMotion: null })
+  const farm = drawFarm(
+    PIGS.slice(0, 6).map((pig) => pigEntry(pig)),
+    '겨울',
+  )
+  await page.setContent(`<img src="data:image/svg+xml,${encodeURIComponent(farm)}">`)
+  await page.waitForTimeout(200)
+  const before = await page.screenshot()
+  await page.waitForTimeout(1500)
+  expect(before.equals(await page.screenshot())).toBe(true)
+  await browser.close()
+})
+
+test('몇 마리를 놓고 언제 보아도 같은 줄의 돼지끼리 닿지 않는다', async ({ page }) => {
+  for (let count = 2; count <= MAX_PIGS; count++) {
+    const pigs = PIGS.filter(({ body }) => body !== 'ham').slice(0, count)
+    await page.setContent(
+      `<body style="margin:0">${drawFarm(
+        pigs.map((pig) => pigEntry(pig)),
+        '여름',
+      )}`,
+    )
+    const { touched, walked } = await page.evaluate((total) => {
+      const animations = document.getAnimations()
+      for (const animation of animations) animation.pause()
+      const starts = new Set<string>()
+      let touched = 0
+      for (let time = 0; time < 60_000; time += 370) {
+        for (const animation of animations) animation.currentTime = time
+        const boxes = Array.from({ length: total }, (_, index) =>
+          (document.querySelector(`.turn${index}`) as Element).getBoundingClientRect(),
+        )
+        starts.add(boxes.map(({ left }) => Math.round(left)).join())
+        for (const [index, a] of boxes.entries()) {
+          for (const b of boxes.slice(index + 1)) {
+            const isSameRow = Math.abs(a.bottom - b.bottom) < 40
+            if (isSameRow && a.left < b.right && b.left < a.right) touched++
+          }
+        }
+      }
+      return { touched, walked: starts.size }
+    }, count)
+    expect(touched, `${count}마리`).toBe(0)
+    expect(walked, `${count}마리`).toBeGreaterThan(20)
+  }
 })

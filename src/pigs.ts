@@ -16,6 +16,8 @@ export interface Pig {
   scene: Scene
   body?: Palette | 'mini' | 'ham'
   draw?: (rect: Rect) => void
+  /** 옆구리에 글자가 적혀 있어서 왼쪽을 볼 때 글자만 다시 뒤집는다. */
+  lettering?: true
 }
 
 const K = INK
@@ -442,6 +444,7 @@ export const PIGS: readonly Pig[] = [
     weakness: '자바 레거시',
     scene: '가을',
     body: ['#b48cf2', '#8659cf', '#ff9d5c'],
+    lettering: true,
     draw: (r) =>
       dots(
         r,
@@ -491,6 +494,7 @@ export const PIGS: readonly Pig[] = [
     weakness: 'undefined',
     scene: '봄',
     body: ['#f7df3e', '#c9b01c', '#ffef94'],
+    lettering: true,
     draw: (r) =>
       dots(
         r,
@@ -517,6 +521,7 @@ export const PIGS: readonly Pig[] = [
     weakness: 'as unknown as',
     scene: '여름',
     body: ['#4a8fdb', '#2c64a6', '#9cc6f2'],
+    lettering: true,
     draw: (r) =>
       dots(
         r,
@@ -860,6 +865,7 @@ export const PIGS: readonly Pig[] = [
     weakness: '띄어쓰기 있는 폴더',
     scene: '가을',
     body: ['#3a4048', '#23272d', '#5b636e', '#6df08a', '#15181c'],
+    lettering: true,
     draw: (r) =>
       dots(
         r,
@@ -1216,6 +1222,7 @@ export const PIGS: readonly Pig[] = [
     weakness: '다른 CPU',
     scene: '여름',
     body: ['#4b5a4e', '#303c33', '#75877a', '#8df0a0'],
+    lettering: true,
     draw: (r) =>
       dots(
         r,
