@@ -7,7 +7,12 @@ export default defineConfig({
   root: at('.'),
   base: './',
   resolve: { alias: [{ find: /^\.\/glyphs\.ts$/, replacement: at('glyphs.ts') }] },
-  build: { outDir: at('../dist/site'), emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: at('../dist/site'),
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    rolldownOptions: { input: [at('index.html'), at('stats.html')] },
+  },
   plugins: [
     {
       name: 'content-security-policy',

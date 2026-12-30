@@ -1,4 +1,4 @@
-// 첫 화면과 저장 창이 같이 쓰는 농장 배경과 간판 위의 돼지들.
+// 첫 화면, 저장 창, 통계 화면이 같이 쓰는 농장 배경과 간판 위의 돼지들.
 import type { FarmPig } from '../src/farm.ts'
 import { drawFarmScenery, FARM_COLUMNS, FARM_ROWS, type Season } from '../src/farm-scenery.ts'
 import { findPig } from '../src/pigs.ts'

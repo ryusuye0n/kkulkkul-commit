@@ -42,6 +42,7 @@ import {
   toYaml,
 } from './plan.ts'
 import { drawBackdrop, drawCrowd, drawStanding, GITHUB_MARK, pickCrowd } from './scene.ts'
+import { track } from './track.ts'
 
 const { VITE_GITHUB_CLIENT_ID: clientId, VITE_GITHUB_APP: app } = import.meta.env
 const canLogin = Boolean(clientId && app)
@@ -102,6 +103,7 @@ function paintThemes() {
 }
 
 function paintYard() {
+  if (isChanged(record, plan)) track('try')
   const entries = inFarm()
   $('count').textContent = `${entries.length} / ${MAX_PIGS}`
   $('pen').innerHTML = Array.from({ length: MAX_PIGS }, (_, index) => {
@@ -245,6 +247,7 @@ async function save(key: string) {
   try {
     const { login } = record
     await saveSettings(key, login, text)
+    track('save')
     showSaving('저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.')
     const updated = await waitForRecord(key, login, {
       isDone: ({ settings }) => formatSettings(settings) === text,
@@ -290,6 +293,7 @@ async function login() {
 }
 
 async function copy(button: HTMLElement, source: string) {
+  if (source === 'yaml') track('copy')
   const label = button.textContent
   try {
     await navigator.clipboard.writeText($(source).textContent ?? '')
@@ -413,6 +417,7 @@ async function open(user: string): Promise<boolean> {
   $('met').textContent = `${PIGS.length}마리 중 ${record.card.metCount}마리를 모았어요`
   $('gate').hidden = true
   $('ranch').hidden = false
+  track('open')
   paint()
   void fetchFile(user, 'README.md')
     .then(async (file) => {
@@ -429,6 +434,8 @@ async function start() {
   const query = new URLSearchParams(location.search)
   const isBack = ['code', 'error', 'installation_id'].some((name) => query.has(name))
   const pending = isBack ? takePending() : undefined
+  // 로그인하고 돌아온 것은 새로 들어온 것이 아니다.
+  if (!pending) track('visit')
   const user = pending?.login ?? query.get('user')?.trim() ?? ''
   // 한 번 쓴 로그인 코드가 주소와 방문 기록에 남지 않게 한다.
   if (isBack) history.replaceState(null, '', user ? `?user=${encodeURIComponent(user)}` : './')

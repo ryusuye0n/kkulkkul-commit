@@ -1,0 +1,67 @@
+.stats {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+.stats h1 {
+  font-size: 34px;
+}
+.stats h2 {
+  margin-top: 32px;
+}
+.stats small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.stats table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats th {
+  font-weight: 500;
+  text-align: left;
+}
+.stats :is(th, td) {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stats td b {
+  margin-right: 6px;
+  font: 400 19px var(--title);
+}
+#crowd {
+  justify-content: flex-end;
+  margin: -24px 8px -73px;
+}
+#guards svg {
+  flex-basis: 150px;
+}
+#today {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 10px;
+  border-block: 4px solid var(--ink);
+}
+#today div {
+  padding: 14px 0 16px;
+}
+#today dd {
+  margin: 0;
+}
+#today b {
+  display: block;
+  font: 400 44px / 1.1 var(--title);
+}
+@media (max-width: 600px) {
+  #today {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats {
+    font-size: 14px;
+  }
+  .stats :is(td b, td small) {
+    display: block;
+  }
+}
