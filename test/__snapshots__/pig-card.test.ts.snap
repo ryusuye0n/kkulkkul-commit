@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`확정된 디자인 > 가을 풍경 1`] = `"4475bac34f7250f6"`;
+
+exports[`확정된 디자인 > 겨울 풍경 1`] = `"f312d9e48208cc20"`;
+
+exports[`확정된 디자인 > 만난 돼지와 못 만난 돼지의 칸과 카드 1`] = `
+[
+  "7dd57b7ed3de0e6d",
+  "255f342a68ea4ac3",
+  "b279d4ec29e7cdaf",
+  "052809e7c16ea870",
+]
+`;
+
+exports[`확정된 디자인 > 밤 풍경 1`] = `"9b91f20a3dcfe658"`;
+
+exports[`확정된 디자인 > 별밤 풍경 1`] = `"f688fcf5b48bf9ce"`;
+
+exports[`확정된 디자인 > 봄 풍경 1`] = `"889d3569811ecc08"`;
+
+exports[`확정된 디자인 > 안개 풍경 1`] = `"811db3945aeecb58"`;
+
+exports[`확정된 디자인 > 여름 풍경 1`] = `"e13e52df11ddd13e"`;
