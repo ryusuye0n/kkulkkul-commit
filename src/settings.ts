@@ -1,17 +1,29 @@
-// 사용자가 pigs.yml에 적은 설정을 읽는다. `이름: 값` 한 줄짜리만 다룬다.
+// 사용자가 pigs.yml에 적은 설정을 읽는다. `이름: 값` 한 줄과, 아래에 `- 값`을 늘어놓은 목록만 다룬다.
 
 export interface Settings {
   /** 카드에 나올 대표 돼지 */
   pig?: string
   name?: string
   intro?: string
+  /** 농장을 켤지. 적힌 그대로 둔다. */
+  farm?: string
+  /** 농장에 나올 최대 마릿수 */
+  max?: string
+  /** 농장에 꼭 나올 돼지 */
+  pigs?: string[]
+  /** 남은 자리를 채우는 방법 */
+  rest?: string
 }
 
-const KEYS: Readonly<Record<string, keyof Settings>> = {
+const KEYS: Readonly<Record<string, Exclude<keyof Settings, 'pigs'>>> = {
   '대표 돼지': 'pig',
   이름: 'name',
   '한 줄 소개': 'intro',
+  농장: 'farm',
+  최대: 'max',
+  나머지: 'rest',
 }
+const LIST_KEY = '돼지'
 
 function readValue(text: string): string {
   const quoted = /^(["'])(.*?)\1\s*(#.*)?$/.exec(text)
@@ -19,14 +31,35 @@ function readValue(text: string): string {
   return (quoted?.[2] ?? text.replace(/(^|\s)#.*$/, '')).trim()
 }
 
+/** `Kotlin, Go`나 `[Kotlin, Go]`처럼 한 줄에 적은 목록 */
+const readInlineList = (value: string) =>
+  value
+    .replace(/^\[(.*)\]$/, '$1')
+    .split(',')
+    .map((item) => readValue(item.trim()))
+    .filter(Boolean)
+
 export function parseSettings(text: string): Settings {
   const settings: Settings = {}
+  const pigs: string[] = []
+  let inList = false
   for (const line of text.split(/\r?\n/)) {
+    const item = /^\s*-\s+(.*)$/.exec(line)?.[1]
+    if (item !== undefined) {
+      const value = readValue(item)
+      if (inList && value) pigs.push(value)
+      continue
+    }
     const match = /^([^#\s][^:]*):(?:\s+(.*))?$/.exec(line)
-    const key = match?.[1]?.trim() ?? ''
-    if (!Object.hasOwn(KEYS, key)) continue
-    const value = readValue(match?.[2] ?? '')
-    if (value) settings[KEYS[key] as keyof Settings] = value
+    if (!match) continue
+    const key = match[1]?.trim() ?? ''
+    const value = readValue(match[2] ?? '')
+    inList = key === LIST_KEY
+    if (inList) pigs.push(...readInlineList(value))
+    else if (value && Object.hasOwn(KEYS, key)) {
+      settings[KEYS[key] as (typeof KEYS)[string]] = value
+    }
   }
+  if (pigs.length > 0) settings.pigs = pigs
   return settings
 }

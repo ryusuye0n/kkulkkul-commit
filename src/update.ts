@@ -1,10 +1,14 @@
-// 프로필 레포 폴더에 카드, 도감, 만난 돼지 기록을 새로 쓴다.
+// 프로필 레포 폴더에 카드, 도감, 만난 돼지 기록을 새로 쓴다. 농장은 켠 사람만 그린다.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Activity } from './activity.ts'
+import { createClock } from './calendar.ts'
 import { drawCard } from './card.ts'
 import { buildDex } from './dex.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
+import { isFarmOn, pickFarmPigs } from './farm-pick.ts'
+import { seasonOf } from './farm-scenery.ts'
+import { drawFarm } from './farm-view.ts'
 import { buildCard } from './profile.ts'
 import { parseSettings } from './settings.ts'
 
@@ -50,7 +54,7 @@ function parseMet(text: string): MetDays {
 export async function updateProfile(options: UpdateOptions): Promise<void> {
   const { folder, collect, now = new Date(), warn = console.warn } = options
   const output = join(folder, OUTPUT_FOLDER)
-  const [settings, met] = await Promise.all([
+  const [settingsText, met] = await Promise.all([
     readIfExists(join(folder, SETTINGS_FILE)),
     readIfExists(join(output, MET_FILE)),
   ])
@@ -58,13 +62,19 @@ export async function updateProfile(options: UpdateOptions): Promise<void> {
 
   const activity = await collect()
   const farm = buildFarm(activity, { met: known, now })
-  const card = buildCard(activity, farm, { settings: parseSettings(settings ?? ''), now, warn })
+  const settings = parseSettings(settingsText ?? '')
+  const card = buildCard(activity, farm, { settings, now, warn })
 
   const files = new Map([
     ['card.svg', drawCard(card)],
     ...buildDex(farm, activity.login),
     [MET_FILE, JSON.stringify(metDays(farm), null, 2)],
   ])
+  if (isFarmOn(settings, warn)) {
+    const { day } = createClock()(now)
+    const pigs = pickFarmPigs(activity, farm, { settings, day, warn })
+    files.set('farm.svg', drawFarm(pigs, seasonOf(day)))
+  }
   for (const folder of new Set([...files.keys()].map(dirname))) {
     await mkdir(join(output, folder), { recursive: true })
   }
