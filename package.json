@@ -14,11 +14,13 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "test": "vitest run",
-    "check:pr": "node scripts/check-pr.ts"
+    "check:pr": "node scripts/check-pr.ts",
+    "build:glyphs": "node scripts/build-glyphs.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/node": "^26.6.10",
+    "galmuri": "^2.40.3",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
