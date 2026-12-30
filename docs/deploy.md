@@ -18,7 +18,7 @@
 |---|---|
 | GitHub App name | 아무 이름 |
 | Homepage URL | `https://kkulkkul-commit.vercel.app/` |
-| Callback URL | `https://kkulkkul-commit.vercel.app/` |
+| Callback URL | `https://kkulkkul-commit.vercel.app/`와 `https://kkulkkul-commit.vercel.app/stats` (**Add Callback URL**로 두 개를 넣습니다) |
 | Expire user authorization tokens | 켜기 |
 | Setup URL | `https://kkulkkul-commit.vercel.app/` |
 | Redirect on update | 켜기 |
@@ -37,3 +37,16 @@ Vercel 프로젝트의 **Settings → Environment Variables**에 넣고 다시 �
 | `GITHUB_CLIENT_SECRET` | 방금 만든 비밀 키. **Sensitive**를 켭니다 |
 
 `VITE_`로 시작하는 값은 사이트에 그대로 들어가므로 비밀 키에는 붙이지 않습니다.
+
+## 3. 이용 통계 켜기
+
+사이트 주인만 볼 수 있습니다. 2번의 GitHub 로그인을 먼저 켜야 합니다.
+
+하루에 몇 명이 들어오고, 도감을 보고, 골라 보고, 저장했는지 셉니다. 켜지 않아도 사이트는 똑같이 돌아갑니다.
+
+1. Vercel 프로젝트의 **Storage**에서 **Upstash for Redis**를 만들고 이 프로젝트에 연결합니다. 무료 요금제를 고릅니다. `KV_REST_API_URL`과 `KV_REST_API_TOKEN`은 저절로 들어갑니다.
+2. 다시 배포하고 `https://kkulkkul-commit.vercel.app/stats`에서 GitHub으로 로그인합니다.
+
+볼 수 있는 계정은 `api/report.ts`의 `OWNER_ID`에 GitHub 계정 번호로 적혀 있습니다. 다른 계정으로 로그인하면 서버가 숫자를 보내지 않습니다.
+
+날짜는 한국 시간이고 400일 동안 남습니다. IP와 GitHub 아이디는 저장하지 않습니다. IP와 브라우저 이름을 날마다 바뀌는 익명 값으로 바꿔 사람 수를 세는 데만 쓰므로, 같은 와이파이에서 같은 브라우저를 쓰는 두 사람은 한 명으로 세고, 수가 많아지면 1%쯤 차이 날 수 있습니다.

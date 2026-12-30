@@ -23,14 +23,21 @@ async function visit(
       body: route.request().url().endsWith('dex.json') ? formatRecord(record) : readme,
     }),
   )
+  const events: string[] = []
+  await page.route(`${SITE}api/stats`, (route) => {
+    // sendBeacon(ping)으로 보내면 Firefox에서 서버가 받지 않는다.
+    expect(route.request().resourceType()).toBe('fetch')
+    events.push(route.request().postData() ?? '')
+    return route.fulfill({ status: 204 })
+  })
   await page.goto(SITE + path)
-  return problems
+  return { problems, events }
 }
 
 const yaml = async (page: Page) => parseSettings((await page.locator('#yaml').textContent()) ?? '')
 
 test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴다', async ({ page }) => {
-  const problems = await visit(page)
+  const { problems, events } = await visit(page)
   await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
   await expect(page.locator('#count')).toHaveText('3 / 10')
   await expect(page.locator('#farm .turn2')).toBeVisible()
@@ -62,6 +69,10 @@ test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴�
     rest: '비워두기',
     pigs: ['유령 돼지', '선비 돼지', 'Dart 돼지'],
   })
+  await page.getByText('직접 붙여넣기').click()
+  await page.locator('[data-copy=yaml]').click()
+  // 여러 번 골라도 한 번만 세고, 무엇을 골랐는지는 보내지 않는다.
+  await expect.poll(() => events).toEqual(['visit', 'open', 'try', 'copy'])
   expect(problems).toEqual([])
 })
 
@@ -99,6 +110,14 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
   await page.getByLabel('GitHub 아이디').fill('me')
   await page.getByRole('button', { name: '도감 보기' }).click()
   await expect(page).toHaveURL(`${SITE}?user=me`)
+})
+
+test('첫 화면에서 아이디를 적고 들어가도 한 번 들어온 것으로 센다', async ({ page }) => {
+  const { events } = await visit(page, { path: '' })
+  await page.getByLabel('GitHub 아이디').fill('me')
+  await page.getByRole('button', { name: '도감 보기' }).click()
+  await expect(page.locator('#ranch')).toBeVisible()
+  await expect.poll(() => events).toEqual(['visit', 'open'])
 })
 
 /** 로그인과 저장을 흉내 낸다. 저장한 내용은 stored에 남는다. */
@@ -146,7 +165,7 @@ async function fakeGitHub(
 
 test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 때까지 알려 준다', async ({ page }) => {
   const stored = await fakeGitHub(page)
-  const problems = await visit(page)
+  const { problems, events } = await visit(page)
   await page.getByRole('switch', { name: '농장' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
@@ -161,8 +180,10 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   await expect(page.locator('#farm')).toHaveClass('off')
   // 토큰은 브라우저에 남기지 않는다.
   expect(
-    await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }])),
-  ).toBe('[{},{}]')
+    await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)]),
+  ).toEqual(['kkulkkul-sent'])
+  expect(await page.evaluate(() => sessionStorage.getItem('kkulkkul-sent'))).not.toContain('secret')
+  expect(events).toEqual(['visit', 'open', 'try', 'save'])
   expect(problems).toEqual([])
 })
 
@@ -224,5 +245,71 @@ for (const width of [320, 360, 768, 1440]) {
     const box = await page.locator('#saving .board').boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
+  })
+}
+
+test('주인 계정으로 로그인해야 이용 통계를 본다', async ({ page }) => {
+  const numbers = { people: 12, count: 1234 }
+  const none = { people: 0, count: 0 }
+  const day = (date: string, visit = none) => ({
+    day: date,
+    visit,
+    open: none,
+    try: none,
+    save: none,
+    copy: none,
+  })
+  await fakeGitHub(page)
+  let isOwner = false
+  await page.route(`${SITE}api/report`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ code: 'abc', verifier: expect.any(String) })
+    return isOwner
+      ? route.fulfill({ json: { days: [day('2026-12-30', numbers), day('2026-12-29')] } })
+      : route.fulfill({ status: 403 })
+  })
+  await page.goto(`${SITE}stats.html`)
+  const login = page.getByRole('button', { name: 'GitHub으로 로그인' })
+  await login.click()
+  await expect(page.locator('#message')).toHaveText('이 계정으로는 볼 수 없어요.')
+  await expect(page.locator('#result')).toBeHidden()
+  isOwner = true
+  await login.click()
+  await expect(page.locator('#today div').first()).toHaveText('들어옴121,234번')
+  await expect(page.locator('#days tr')).toHaveText(['12월 30일121,234번0000', '12월 29일00000'])
+  await expect(page).toHaveURL(`${SITE}stats.html`)
+  await page.goto(`${SITE}stats.html?code=stolen&state=wrong`)
+  await expect(page.locator('#message')).toContainText('다시 로그인해 주세요')
+})
+
+for (const width of [320, 390, 768]) {
+  test(`너비 ${width}에서 통계 숫자가 커져도 겹치거나 잘리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    const numbers = { people: 123_456, count: 1_234_567 }
+    const events = { visit: numbers, open: numbers, try: numbers, save: numbers, copy: numbers }
+    await fakeGitHub(page)
+    await page.route(`${SITE}api/report`, (route) =>
+      route.fulfill({ json: { days: [{ day: '2026-12-30', ...events }] } }),
+    )
+    await page.goto(`${SITE}stats.html`)
+    await page.getByRole('button', { name: 'GitHub으로 로그인' }).click()
+    await expect(page.locator('#result')).toBeVisible()
+    const crossings = await page.locator('#result :is(b, small)').evaluateAll((elements) => {
+      const boxes = elements.map((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        return range.getBoundingClientRect()
+      })
+      return boxes.filter(
+        (box, index) =>
+          box.right > window.innerWidth ||
+          boxes.some(
+            (other, at) =>
+              at > index &&
+              Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+              Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 8,
+          ),
+      ).length
+    })
+    expect(crossings).toBe(0)
   })
 }

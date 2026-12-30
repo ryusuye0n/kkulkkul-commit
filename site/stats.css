@@ -1,0 +1,114 @@
+.stats {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+.stats h1 {
+  font-size: 34px;
+}
+.stats h2 {
+  margin-top: 32px;
+}
+.stats small {
+  font-size: 13px;
+  color: var(--soft);
+}
+.stats table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats th {
+  font-weight: 500;
+  text-align: left;
+}
+.stats :is(th, td) {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.stats td b {
+  margin-right: 6px;
+  font: 400 19px var(--title);
+}
+#crowd {
+  justify-content: flex-end;
+  margin: -24px 8px -73px;
+}
+#guards svg {
+  flex-basis: 150px;
+}
+#today {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 10px;
+  border-block: 4px solid var(--ink);
+}
+#today div {
+  padding: 14px 0 16px;
+}
+#today dd {
+  margin: 0;
+}
+#today b {
+  display: block;
+  font: 400 44px / 1.1 var(--title);
+}
+@media (max-width: 860px) {
+  .stats {
+    padding: 28px 16px 60px;
+  }
+  /* 큰 숫자가 서로 겹치지 않게 한 줄에 하나씩 놓는다. */
+  #today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #today div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 9px 0;
+  }
+  #today div + div {
+    border-top: 1px solid var(--line);
+  }
+  #today dd {
+    display: grid;
+    grid-template-columns: auto 86px;
+    align-items: baseline;
+    text-align: right;
+  }
+  #today b {
+    font-size: 32px;
+  }
+  .stats :is(table, tbody, td b, td small) {
+    display: block;
+  }
+  .stats thead {
+    display: none;
+  }
+  .stats tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .stats :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .stats tbody th {
+    grid-column: 1 / -1;
+    font: 400 19px var(--title);
+  }
+  .stats td::before {
+    content: attr(data-name);
+    display: block;
+    font-size: 13px;
+  }
+}
+@media (min-width: 600px) and (max-width: 860px) {
+  .stats tr {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

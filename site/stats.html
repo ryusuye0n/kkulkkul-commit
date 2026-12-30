@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>꿀꿀커밋 이용 통계</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script type="module" src="./stats.ts"></script>
+  </head>
+  <body>
+    <main class="scene" id="enter">
+      <div class="backdrop" id="scenery" aria-hidden="true"></div>
+      <div class="board posts">
+        <div class="crowd" id="guards" aria-hidden="true"></div>
+        <div class="notice">
+          <h1>이용 통계</h1>
+          <p id="message" role="status">농장 주인만 볼 수 있어요. 주인인지 확인할게요.</p>
+          <button class="sign github" type="button" id="login">GitHub으로 로그인</button>
+        </div>
+      </div>
+    </main>
+    <main class="stats" id="result" hidden>
+      <h1>이용 통계</h1>
+        <div class="crowd" id="crowd" aria-hidden="true"></div>
+        <h2>오늘</h2>
+        <dl id="today"></dl>
+        <h2>최근 30일</h2>
+        <p>큰 숫자는 사람 수, 작은 숫자는 횟수예요. 사람은 날마다 새로 세요.</p>
+        <table>
+          <thead id="names"></thead>
+          <tbody id="days"></tbody>
+        </table>
+    </main>
+  </body>
+</html>

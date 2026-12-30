@@ -44,7 +44,8 @@ export async function startLogin(
     client_id: clientId,
     redirect_uri: redirect,
     state,
-    login,
+    // 비어 있으면 GitHub이 지금 로그인한 계정을 쓴다.
+    ...(login && { login }),
     code_challenge: toBase64Url(new Uint8Array(hash)),
     code_challenge_method: 'S256',
   })
