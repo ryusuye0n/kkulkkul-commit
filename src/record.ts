@@ -10,6 +10,7 @@ import type { Visibility } from './visibility.ts'
 
 export const RECORD_FILE = 'dex.json'
 const VERSION = 1
+const TEXT_LIMIT = 300
 
 export interface DexRecord {
   login: string
@@ -23,15 +24,31 @@ export interface DexRecord {
   card: CardData
 }
 
-export function formatRecord({ farm, card, ...rest }: DexRecord): string {
+const clip = (text: string) => text.slice(0, TEXT_LIMIT)
+
+/** 읽을 때의 한도에 맞춘다. 넘치는 값을 그대로 적으면 사이트가 기록을 열지 못한다. */
+export function clipSettings({ pigs, ...texts }: Settings): Settings {
+  const clipped = Object.fromEntries(
+    Object.entries(texts).map(([name, text]) => [name, text === undefined ? text : clip(text)]),
+  )
+  return { ...clipped, ...(pigs && { pigs: pigs.slice(0, PIGS.length).map(clip) }) }
+}
+
+export function formatRecord({ farm, card, settings, ...rest }: DexRecord): string {
   const pigs = farm.map(({ pig, value, metOn, state, together }) => [
     pig.slug,
     [metOn, value, state, together.commits, together.bestDay],
   ])
-  const { pig, state: _state, metCount: _metCount, ...others } = card
+  const { pig, state: _state, metCount: _metCount, name, intro, ...others } = card
+  const texts = { name: clip(name), intro: intro === undefined ? intro : clip(intro) }
   // 한 마리가 한 줄이어야 바뀐 돼지만 커밋에 남는다.
   const lines = pigs.map((entry) => `    ${JSON.stringify(entry)}`).join(',\n')
-  const head = JSON.stringify({ version: VERSION, ...rest, card: { ...others, pig: pig.slug } })
+  const head = JSON.stringify({
+    version: VERSION,
+    ...rest,
+    settings: clipSettings(settings),
+    card: { ...others, ...texts, pig: pig.slug },
+  })
   return `${head.slice(0, -1)},\n  "pigs": [\n${lines}\n  ]\n}`
 }
 
@@ -49,7 +66,7 @@ function readObject(value: unknown, name: string): Json {
 }
 
 function readText(value: unknown, name: string): string {
-  check(typeof value === 'string' && value.length <= 300, name)
+  check(typeof value === 'string' && value.length <= TEXT_LIMIT, name)
   return value
 }
 

@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PIGS } from '../src/pigs.ts'
 import { END, START } from '../src/readme.ts'
 import { parseRecord } from '../src/record.ts'
 import { updateProfile } from '../src/update.ts'
@@ -111,6 +112,17 @@ describe('프로필 새로 그리기', () => {
     expect(await read('kkulkkul/DEX.md')).toBe(`[me의 돼지 도감 보기](${site})\n`)
     expect(await read('README.md')).toBe(readme)
     expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(site))
+  })
+
+  it('설정이 아무리 길어도 사이트가 읽을 수 있는 기록을 남긴다', async () => {
+    const long = '가'.repeat(301)
+    const pigs = '  - Dart\n'.repeat(PIGS.length + 1)
+    await writeFile(join(folder, 'pigs.yml'), `이름: ${long}\n한 줄 소개: ${long}\n돼지:\n${pigs}`)
+    await update()
+    const { settings, card } = parseRecord(await read('kkulkkul/dex.json'))
+    expect(settings.intro).toBe('가'.repeat(300))
+    expect(settings.pigs).toHaveLength(PIGS.length)
+    expect(card).toMatchObject({ name: settings.name, intro: settings.intro })
   })
 
   it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {
