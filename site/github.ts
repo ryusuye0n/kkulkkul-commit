@@ -130,6 +130,15 @@ export async function saveSettings(
   throw new SaveError('충돌')
 }
 
+/** 본인 계정의 프로필 레포만 고른 채로 앱 설치 화면을 여는 주소 */
+export async function findInstallUrl(token: string, app: string, login: string): Promise<string> {
+  const response = await call(token, `/repos/${login}/${login}`)
+  if (response.status === 401) throw new SaveError('로그인')
+  if (!response.ok) throw new SaveError('오류')
+  const { id, owner } = (await response.json()) as { id: number; owner: { id: number } }
+  return `https://github.com/apps/${app}/installations/new/permissions?suggested_target_id=${owner.id}&repository_ids[]=${id}`
+}
+
 export interface WaitOptions {
   isDone: (record: DexRecord) => boolean
   /** 그만 기다리게 한다. */

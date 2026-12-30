@@ -148,6 +148,7 @@ async function fakeGitHub(
     stored.tokens.push(request.headers().authorization ?? '')
     const reply = (json: object, status = 200) => route.fulfill({ status, headers: cors, json })
     if (request.url().endsWith('/user')) return reply({ login: me })
+    if (request.url().endsWith('/repos/me/me')) return reply({ id: 22, owner: { id: 11 } })
     if (request.method() === 'PUT') {
       if (!canWrite) return reply({}, 403)
       const { content } = request.postDataJSON() as { content: string }
@@ -225,6 +226,19 @@ test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page
 
   await page.goto(`${SITE}?code=stolen&state=wrong`)
   await expect(page.locator('#message')).toContainText('GitHub 아이디를 적으면')
+})
+
+test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로 간다', async ({ page }) => {
+  await fakeGitHub(page, { canWrite: false })
+  await visit(page)
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await page.route('https://github.com/apps/**', (route) => route.fulfill({ body: '설치' }))
+  await page.getByRole('button', { name: 'GitHub에서 허락하기' }).click()
+  await expect(page).toHaveURL(
+    /\/installations\/new\/permissions\?suggested_target_id=11&repository_ids\[\]=22$/,
+  )
 })
 
 test('README에 표시가 없으면 넣을 두 줄을 보여 준다', async ({ page }) => {

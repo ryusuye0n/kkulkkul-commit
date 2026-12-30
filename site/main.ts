@@ -22,6 +22,7 @@ import { formatSettings, type Settings } from '../src/settings.ts'
 import { drawPig, pixelsToSvg } from '../src/sprite.ts'
 import type { Visibility } from '../src/visibility.ts'
 import {
+  findInstallUrl,
   finishLogin,
   SaveError,
   type SaveProblem,
@@ -227,7 +228,7 @@ const PROBLEMS: Readonly<Record<SaveProblem, () => [text: string, actions?: stri
   로그인: () => ['로그인이 끝나지 않았어요. 다시 로그인해 주세요.', LOGIN_BUTTON],
   '다른 사람': () => [`${record.login}의 프로필은 본인만 바꿀 수 있어요.`],
   설치: () => [
-    '프로필 레포에 저장할 수 있게 허락해 주세요. 레포는 프로필 레포 하나만 고르면 돼요.',
+    '프로필 레포에 저장할 수 있게 허락해 주세요. 처음 한 번만 하면 돼요.',
     '<button class="sign" type="button" data-install>GitHub에서 허락하기</button>',
   ],
   충돌: () => [
@@ -315,6 +316,16 @@ async function login() {
   location.assign(url)
 }
 
+async function install(key: string) {
+  try {
+    const url = await findInstallUrl(key, app ?? '', record.login)
+    keepPending()
+    location.assign(url)
+  } catch (error) {
+    showProblem(error)
+  }
+}
+
 async function copy(button: HTMLElement, source: string) {
   if (source === 'yaml') track('copy')
   const label = button.textContent
@@ -372,10 +383,8 @@ document.addEventListener('click', (event) => {
   } else if (dataset.copy) void copy(button, dataset.copy)
   else if (dataset.login !== undefined) void login()
   else if (dataset.save !== undefined && token) void save(token)
-  else if (dataset.install !== undefined) {
-    keepPending()
-    location.assign(`https://github.com/apps/${app}/installations/new`)
-  } else if (dataset.close !== undefined) button.closest('dialog')?.close()
+  else if (dataset.install !== undefined && token) void install(token)
+  else if (dataset.close !== undefined) button.closest('dialog')?.close()
   else if (id === 'auto') {
     plan = pickAutomatically(record, plan)
     paint()

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { finishLogin, SaveError, saveSettings, startLogin, waitForRecord } from '../site/github.ts'
+import {
+  findInstallUrl,
+  finishLogin,
+  SaveError,
+  saveSettings,
+  startLogin,
+  waitForRecord,
+} from '../site/github.ts'
 import { formatRecord } from '../src/record.ts'
 import { dexRecord } from './fixtures.ts'
 
@@ -127,6 +134,24 @@ describe('설정 저장', () => {
     answer(...replies)
     await expect(save('가')).rejects.toEqual(problem(name))
     expect(fetcher).toHaveBeenCalledTimes(replies.length)
+  })
+})
+
+describe('앱 설치 화면', () => {
+  it('본인 계정의 프로필 레포만 고른 채로 연다', async () => {
+    answer([200, { id: 22, owner: { id: 11 } }])
+    expect(await findInstallUrl('token', 'pig-app', 'me')).toBe(
+      'https://github.com/apps/pig-app/installations/new/permissions?suggested_target_id=11&repository_ids[]=22',
+    )
+    expect(calls()).toEqual(['GET /repos/me/me'])
+  })
+
+  it.each<[string, number]>([
+    ['로그인', 401],
+    ['오류', 404],
+  ])('레포를 읽지 못하면 %s 문제를 알린다(%i)', async (name, status) => {
+    answer([status])
+    await expect(findInstallUrl('token', 'pig-app', 'me')).rejects.toEqual(problem(name))
   })
 })
 
