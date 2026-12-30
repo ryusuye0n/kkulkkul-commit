@@ -16,11 +16,20 @@
     "test": "vitest run",
     "check:pr": "node scripts/check-pr.ts",
     "build:glyphs": "node scripts/build-glyphs.ts",
-    "activity": "node scripts/print-activity.ts"
+    "activity": "node scripts/print-activity.ts",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run",
+    "test:e2e": "playwright test",
+    "audit:prod": "npm audit --omit=dev --audit-level=high"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.3.0",
+    "@stryker-mutator/vitest-runner": "^10.3.0",
     "@types/node": "^26.6.10",
+    "@vitest/coverage-v8": "^5.1.2",
+    "fast-check": "^5.0.1",
     "galmuri": "^2.40.3",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
