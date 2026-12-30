@@ -83,10 +83,12 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
   const pick = { day, warn: visible.farm ? warn : silent }
   const picked = pickFarmPigs(activity, farm, { ...pick, settings })
   const auto = pickFarmPigs(activity, farm, { ...pick, settings: {} })
+  // 커밋이 빠진 기록으로 잘못 만난 돼지를 남기면 다음에 다 읽어도 지워지지 않는다.
+  const metToKeep = activity.skippedRepositories > 0 ? known : metDays(farm)
   const slugs = (pigs: typeof farm) => pigs.map(({ pig }) => pig.slug)
 
   const files = new Map([
-    [MET_FILE, JSON.stringify(metDays(farm), null, 2)],
+    [MET_FILE, JSON.stringify(metToKeep, null, 2)],
     [
       RECORD_FILE,
       formatRecord({
