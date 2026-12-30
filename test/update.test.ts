@@ -102,6 +102,17 @@ describe('프로필 새로 그리기', () => {
     expect(await readdir(join(folder, 'kkulkkul'))).not.toContain('DEX.md')
   })
 
+  it('README에 예전 도감 링크가 남아 있으면 사이트로 안내한다', async () => {
+    const readme = '<a href="kkulkkul/DEX.md"><img src="kkulkkul/card.svg"></a>'
+    await writeFile(join(folder, 'README.md'), readme)
+    const warn = vi.fn()
+    await update({}, warn)
+    const site = 'https://kkulkkul-commit.vercel.app/?user=me'
+    expect(await read('kkulkkul/DEX.md')).toBe(`[me의 돼지 도감 보기](${site})\n`)
+    expect(await read('README.md')).toBe(readme)
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(site))
+  })
+
   it('pigs.yml의 이름을 쓰고, 고를 수 없는 돼지는 알려 준다', async () => {
     await writeFile(join(folder, 'pigs.yml'), '이름: 농장주\n대표 돼지: Kotlin\n')
     const warn = vi.fn()
