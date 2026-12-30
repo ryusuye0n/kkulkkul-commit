@@ -29,7 +29,7 @@ import {
   startLogin,
   waitForRecord,
 } from './github.ts'
-import { FACES } from './glyphs.ts'
+import { escapeHtml, FACES } from './glyphs.ts'
 import { withSubject } from './josa.ts'
 import {
   isAuto,
@@ -193,7 +193,7 @@ function openPig(slug: string) {
 
 const LOGIN_BUTTON = `<button class="sign github" type="button" data-login>${GITHUB_MARK}GitHub으로 로그인하고 저장</button>`
 const PROFILE_LINK = () =>
-  `<a class="sign" href="https://github.com/${record.login}" target="_blank" rel="noopener">프로필 보기</a>`
+  `<a class="sign" href="https://github.com/${escapeHtml(record.login)}" target="_blank" rel="noopener">프로필 보기</a>`
 
 function showSaving(text: string, actions = '') {
   $('saving-text').textContent = text
@@ -401,7 +401,10 @@ async function open(user: string): Promise<boolean> {
   }
   try {
     if (!response.ok) throw new Error(String(response.status))
-    record = parseRecord(await response.text())
+    const loaded = parseRecord(await response.text())
+    // 남의 기록을 다른 사람의 도감처럼 보여 주지 않는다.
+    if (loaded.login.toLowerCase() !== user.toLowerCase()) throw new Error('다른 사람의 기록')
+    record = loaded
   } catch {
     showGate(`${user}의 돼지 기록을 읽지 못했어요. 잠시 뒤 다시 해 주세요.`)
     return false
