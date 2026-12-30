@@ -1,10 +1,10 @@
 // 돼지 판정에 필요한 활동 기록을 모은다.
+import { AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE } from './commit-titles.ts'
 import { type LoggedCommit, readLog } from './git-log.ts'
 import type { Query } from './github.ts'
 import { isReadme, languagesOf } from './languages.ts'
 
-/** 카드 이미지를 저장하는 자동 커밋의 제목. 이 커밋을 세면 아무것도 안 해도 돼지가 깨어 있게 된다. */
-export const AUTO_COMMIT_TITLE = 'chore: 꿀꿀커밋 업데이트'
+const OWN_TITLES = [AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE]
 
 export interface Commit {
   oid: string
@@ -292,7 +292,7 @@ function joinCommits(
   const logged = new Map(log.map((commit) => [commit.oid, commit]))
   const repositoryLanguages = repository.languages?.nodes.map((language) => language.name) ?? []
   return history
-    .filter((node) => node.messageHeadline !== AUTO_COMMIT_TITLE)
+    .filter((node) => !OWN_TITLES.includes(node.messageHeadline))
     .map((node) => {
       const commit = logged.get(node.oid)
       const files = commit?.files ?? []
