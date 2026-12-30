@@ -269,3 +269,36 @@ test('주인 계정으로 로그인해야 이용 통계를 본다', async ({ pag
   await page.goto(`${SITE}stats.html?code=stolen&state=wrong`)
   await expect(page.locator('#message')).toContainText('다시 로그인해 주세요')
 })
+
+for (const width of [320, 390, 768]) {
+  test(`너비 ${width}에서 통계 숫자가 커져도 겹치거나 잘리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    const numbers = { people: 123_456, count: 1_234_567 }
+    const events = { visit: numbers, open: numbers, try: numbers, save: numbers, copy: numbers }
+    await fakeGitHub(page)
+    await page.route(`${SITE}api/report`, (route) =>
+      route.fulfill({ json: { days: [{ day: '2026-12-30', ...events }] } }),
+    )
+    await page.goto(`${SITE}stats.html`)
+    await page.getByRole('button', { name: 'GitHub으로 로그인' }).click()
+    await expect(page.locator('#result')).toBeVisible()
+    const crossings = await page.locator('#result :is(b, small)').evaluateAll((elements) => {
+      const boxes = elements.map((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        return range.getBoundingClientRect()
+      })
+      return boxes.filter(
+        (box, index) =>
+          box.right > window.innerWidth ||
+          boxes.some(
+            (other, at) =>
+              at > index &&
+              Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+              Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 8,
+          ),
+      ).length
+    })
+    expect(crossings).toBe(0)
+  })
+}

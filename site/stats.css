@@ -54,14 +54,61 @@
   display: block;
   font: 400 44px / 1.1 var(--title);
 }
-@media (max-width: 600px) {
-  #today {
-    grid-template-columns: repeat(3, 1fr);
-  }
+@media (max-width: 860px) {
   .stats {
-    font-size: 14px;
+    padding: 28px 16px 60px;
   }
-  .stats :is(td b, td small) {
+  /* 큰 숫자가 서로 겹치지 않게 한 줄에 하나씩 놓는다. */
+  #today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #today div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 9px 0;
+  }
+  #today div + div {
+    border-top: 1px solid var(--line);
+  }
+  #today dd {
+    display: grid;
+    grid-template-columns: auto 86px;
+    align-items: baseline;
+    text-align: right;
+  }
+  #today b {
+    font-size: 32px;
+  }
+  .stats :is(table, tbody, td b, td small) {
     display: block;
+  }
+  .stats thead {
+    display: none;
+  }
+  .stats tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .stats :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .stats tbody th {
+    grid-column: 1 / -1;
+    font: 400 19px var(--title);
+  }
+  .stats td::before {
+    content: attr(data-name);
+    display: block;
+    font-size: 13px;
+  }
+}
+@media (min-width: 600px) and (max-width: 860px) {
+  .stats tr {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }

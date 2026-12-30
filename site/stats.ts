@@ -59,6 +59,8 @@ function paint(days: Day[]) {
     add(row, 'th', `${month}월 ${date}일`)
     for (const event of EVENTS) {
       const cell = add(row, 'td')
+      // 좁은 화면에서는 제목 줄 대신 칸마다 이름을 보인다.
+      cell.dataset.name = NAMES[event]
       if (day[event].count > 0) addNumbers(cell, day[event])
       else cell.textContent = '0'
     }
