@@ -1,0 +1,18 @@
+name: 꿀꿀커밋
+description: 커밋을 먹고 자라는 돼지 카드를 프로필 레포에 그린다
+author: ryusuye0n
+branding:
+  icon: heart
+  color: orange
+
+inputs:
+  token:
+    description: 공개 기록을 읽을 때 쓰는 토큰
+    default: ${{ github.token }}
+  commit:
+    description: 바뀐 파일을 커밋하고 올릴지 (true 또는 false)
+    default: 'true'
+
+runs:
+  using: node24
+  main: scripts/run-action.ts
