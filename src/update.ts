@@ -1,21 +1,30 @@
-// 프로필 레포 폴더에 카드, 도감, 만난 돼지 기록을 새로 쓴다. 농장은 켠 사람만 그린다.
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+// 프로필 레포 폴더에 켜 둔 카드와 농장, 기록 파일을 새로 쓰고 README를 맞춘다.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { Activity } from './activity.ts'
 import { createClock } from './calendar.ts'
 import { drawCard } from './card.ts'
-import { buildDex } from './dex.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
-import { isFarmOn, pickFarmPigs } from './farm-pick.ts'
-import { seasonOf } from './farm-scenery.ts'
+import { pickFarmPigs } from './farm-pick.ts'
+import { readBackground, seasonOf } from './farm-scenery.ts'
 import { drawFarm } from './farm-view.ts'
+import { PIGS } from './pigs.ts'
 import { buildCard } from './profile.ts'
+import { fillReadme, SITE_URL } from './readme.ts'
+import { formatRecord, RECORD_FILE } from './record.ts'
 import { parseSettings } from './settings.ts'
+import { readVisibility } from './visibility.ts'
 
 export const SETTINGS_FILE = 'pigs.yml'
 /** 결과 파일을 모아 두는 폴더 */
 export const OUTPUT_FOLDER = 'kkulkkul'
 const MET_FILE = 'met.json'
+const README = 'README.md'
+/** 도감이 사이트로 옮겨 가기 전에 만들던 파일 */
+const OLD_DEX = 'DEX.md'
+const OLD_FILES = [
+  ...PIGS.flatMap(({ slug }) => [`tiles/${slug}.svg`, `pigs/${slug}.md`, `pigs/${slug}.svg`]),
+]
 
 export interface UpdateOptions {
   /** 프로필 레포를 내려받은 폴더 */
@@ -51,34 +60,75 @@ function parseMet(text: string): MetDays {
   return met as MetDays
 }
 
-export async function updateProfile(options: UpdateOptions): Promise<void> {
+/** 고친 파일과 폴더의 경로를 돌려준다. */
+export async function updateProfile(options: UpdateOptions): Promise<string[]> {
   const { folder, collect, now = new Date(), warn = console.warn } = options
   const output = join(folder, OUTPUT_FOLDER)
-  const [settingsText, met] = await Promise.all([
+  const [settingsText, met, readme] = await Promise.all([
     readIfExists(join(folder, SETTINGS_FILE)),
     readIfExists(join(output, MET_FILE)),
+    readIfExists(join(folder, README)),
   ])
   const known = met === undefined ? {} : parseMet(met)
 
   const activity = await collect()
+  const { login } = activity
   const farm = buildFarm(activity, { met: known, now })
   const settings = parseSettings(settingsText ?? '')
-  const card = buildCard(activity, farm, { settings, now, warn })
+  const visible = readVisibility(settings, warn)
+  const { day } = createClock()(now)
+  const silent = () => {}
+  // 끈 그림의 설정이 틀린 것은 알리지 않는다.
+  const card = buildCard(activity, farm, { settings, now, warn: visible.card ? warn : silent })
+  const pick = { day, warn: visible.farm ? warn : silent }
+  const picked = pickFarmPigs(activity, farm, { ...pick, settings })
+  const auto = pickFarmPigs(activity, farm, { ...pick, settings: {} })
+  const slugs = (pigs: typeof farm) => pigs.map(({ pig }) => pig.slug)
 
   const files = new Map([
-    ['card.svg', drawCard(card)],
-    ...buildDex(farm, activity.login),
     [MET_FILE, JSON.stringify(metDays(farm), null, 2)],
+    [
+      RECORD_FILE,
+      formatRecord({
+        login,
+        settings,
+        visible,
+        farm,
+        picked: slugs(picked),
+        auto: slugs(auto),
+        card,
+      }),
+    ],
   ])
-  if (isFarmOn(settings, warn)) {
-    const { day } = createClock()(now)
-    const pigs = pickFarmPigs(activity, farm, { settings, day, warn })
-    files.set('farm.svg', drawFarm(pigs, seasonOf(day)))
+  if (visible.card) files.set('card.svg', drawCard(card))
+  if (visible.farm)
+    files.set(
+      'farm.svg',
+      drawFarm(picked, readBackground(settings.background, warn) ?? seasonOf(day)),
+    )
+
+  const filled = readme === undefined ? undefined : fillReadme(readme, login, visible)
+  const stale = [...OLD_FILES]
+  // README에 예전 도감 링크가 남아 있으면 지우지 않고 사이트로 안내한다.
+  if (filled?.includes(`${OUTPUT_FOLDER}/${OLD_DEX}`)) {
+    files.set(OLD_DEX, `[${login}의 돼지 도감 보기](${SITE_URL}?user=${login})`)
+    warn(`도감이 사이트로 옮겨 갔다. README의 링크를 ${SITE_URL}?user=${login}으로 바꾼다`)
+  } else stale.push(OLD_DEX)
+  for (const [name, isVisible] of Object.entries(visible)) {
+    const file = `${name}.svg`
+    if (isVisible) continue
+    // README에 남아 있는 그림을 지우면 깨진 이미지로 보인다.
+    if (filled?.includes(`${OUTPUT_FOLDER}/${file}`)) {
+      warn(`README에 꿀꿀커밋 표시가 없어서 ${OUTPUT_FOLDER}/${file}을 빼지 못했다`)
+    } else stale.push(file)
   }
-  for (const folder of new Set([...files.keys()].map(dirname))) {
-    await mkdir(join(output, folder), { recursive: true })
-  }
-  await Promise.all(
-    [...files].map(([path, content]) => writeFile(join(output, path), `${content}\n`)),
-  )
+
+  await mkdir(output, { recursive: true })
+  await Promise.all([
+    ...[...files].map(([path, content]) => writeFile(join(output, path), `${content}\n`)),
+    ...stale.map((path) => rm(join(output, path), { force: true })),
+  ])
+  if (filled === undefined || filled === readme) return [OUTPUT_FOLDER]
+  await writeFile(join(folder, README), filled)
+  return [OUTPUT_FOLDER, README]
 }

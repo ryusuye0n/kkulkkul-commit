@@ -5,8 +5,11 @@ export interface Settings {
   pig?: string
   name?: string
   intro?: string
-  /** 농장을 켤지. 적힌 그대로 둔다. */
+  /** 카드와 농장을 보일지. 적힌 그대로 둔다. */
+  card?: string
   farm?: string
+  /** 농장 배경의 계절 */
+  background?: string
   /** 농장에 나올 최대 마릿수 */
   max?: string
   /** 농장에 꼭 나올 돼지 */
@@ -19,7 +22,9 @@ const KEYS: Readonly<Record<string, Exclude<keyof Settings, 'pigs'>>> = {
   '대표 돼지': 'pig',
   이름: 'name',
   '한 줄 소개': 'intro',
+  카드: 'card',
   농장: 'farm',
+  배경: 'background',
   최대: 'max',
   나머지: 'rest',
 }
@@ -62,4 +67,22 @@ export function parseSettings(text: string): Settings {
   }
   if (pigs.length > 0) settings.pigs = pigs
   return settings
+}
+
+/** 다시 읽었을 때 같은 값이 되도록 필요할 때만 따옴표를 붙인다. */
+function writeValue(value: string): string {
+  const text = value.replace(/\s+/g, ' ').trim()
+  const candidates = [text, `"${text}"`, `'${text}'`]
+  return candidates.find((candidate) => readValue(candidate) === text) ?? text.replaceAll('#', '')
+}
+
+/** parseSettings로 읽을 수 있는 pigs.yml 내용을 만든다. */
+export function formatSettings(settings: Settings): string {
+  const lines = Object.entries(KEYS).flatMap(([key, name]) => {
+    const value = settings[name]
+    return value === undefined ? [] : [`${key}: ${writeValue(value)}`]
+  })
+  const pigs = (settings.pigs ?? []).map((pig) => `  - ${writeValue(pig)}`)
+  if (pigs.length > 0) lines.push(`${LIST_KEY}:`, ...pigs)
+  return `${lines.join('\n')}\n`
 }

@@ -1,0 +1,24 @@
+// 프로필 README에서 정해진 표시 사이만 고쳐, 켠 그림은 넣고 끈 그림은 뺀다.
+import type { Visibility } from './visibility.ts'
+
+export const SITE_URL = 'https://kkulkkul-commit.vercel.app/'
+export const START = '<!-- kkulkkul:start -->'
+export const END = '<!-- kkulkkul:end -->'
+
+const IMAGES = {
+  farm: '<img src="kkulkkul/farm.svg" width="100%" alt="꿀꿀커밋 돼지 농장">',
+  card: '<img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드">',
+} as const
+
+/** 표시가 없거나 짝이 안 맞으면 아무것도 고치지 않는다. */
+export function fillReadme(readme: string, login: string, visible: Visibility): string {
+  const start = readme.indexOf(START)
+  const end = readme.indexOf(END)
+  if (start < 0 || end < start) return readme
+  const newline = readme.includes('\r\n') ? '\r\n' : '\n'
+  const images = (['farm', 'card'] as const)
+    .filter((name) => visible[name])
+    .map((name) => `<a href="${SITE_URL}?user=${login}">${IMAGES[name]}</a>`)
+  const body = images.length > 0 ? ['', ...images, ''].join(newline + newline) : newline
+  return readme.slice(0, start + START.length) + body + readme.slice(end)
+}

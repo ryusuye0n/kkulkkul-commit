@@ -5,7 +5,7 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts', 'scripts/pr-rules.ts'],
+      include: ['src/**/*.ts', 'scripts/pr-rules.ts', 'site/{github,josa,plan}.ts', 'api/*.ts'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },

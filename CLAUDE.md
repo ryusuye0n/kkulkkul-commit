@@ -40,7 +40,7 @@
 ## 커밋 규칙
 
 - 형식: `type: 설명` (예: `feat: 능력치 카드 추가`, `fix: 낮잠 판정 오류 수정`)
-- 타입: `feat`, `fix`. 그 밖에 `docs`, `chore`, `refactor`, `test`를 쓴다.
+- 타입: `feat`, `fix`. 그 밖에 `docs`, `chore`, `refactor`, `test`, `style`을 쓴다.
 - 언어와 문체: 한국어, 명사형으로 끝낸다 (`~추가`, `~수정`)
 - 본문 사용 여부: 쓰지 않는다. 제목 한 줄만 쓴다.
 - AI 공동 저자 표기 여부: 하지 않는다.
@@ -67,6 +67,7 @@
 - 뮤테이션 테스트: `npm run test:mutation` (코드를 일부러 망가뜨려 테스트가 잡는지 본다. 80%보다 낮으면 실패한다)
 - 브라우저 테스트: `npm run test:e2e` (설치된 Chrome으로 SVG가 이미지로 제대로 뜨는지 본다)
 - 의존성 취약점 검사: `npm run audit:prod`
+- 도감 사이트 띄우기: `npm run site` (빌드는 `npm run build:site`, `dist/site`에 만든다)
 - 카드 미리보기: `GITHUB_TOKEN=$(gh auth token) npm run card -- <사용자 이름> [pigs.yml 경로]` (`reports/card.svg`에 저장한다)
 - 글자 데이터 다시 만들기: `npm run build:glyphs` (글꼴 패키지 버전을 올렸을 때만 실행한다)
 - PR 규칙 검사: CI의 `pr-rules`가 `npm run check:pr`로 실행한다. 규칙은 `scripts/pr-rules.ts`에 있다.
@@ -75,6 +76,8 @@
 
 - 포맷과 린트는 `biome.json` 설정을 따른다.
 - Node가 TypeScript를 바로 실행하므로 `enum`, `namespace`처럼 지워지지 않는 문법은 쓰지 않는다. import에는 `.ts`를 붙인다.
+- `src/`는 Action과 사이트(`site/`)가 함께 쓴다. 사이트는 `src/glyphs.ts` 대신 `site/glyphs.ts`를 쓰므로 내보내는 것을 똑같이 맞춘다.
+- 사이트는 남의 기록도 읽는다. 기록의 값은 `parseRecord`로 검사하고, 글자는 `escapeHtml`을 거쳐 넣는다.
 - 계산과 그리기는 입출력 없는 순수 함수로 만들고, 네트워크와 파일은 따로 둔다.
 
 ## 하지 말 것
@@ -83,4 +86,4 @@
 - 정해진 돼지 그림의 색과 모양을 바꾸지 않는다.
 - 비공개 레포의 이름이나 커밋 메시지를 결과 파일에 넣지 않는다.
 - `src/data/*.generated.json`을 손으로 고치지 않는다. 고칠 일이 있으면 `scripts/build-glyphs.ts`를 고쳐 다시 만든다.
-- 토큰을 커밋하거나 출력하지 않는다.
+- 토큰을 커밋하거나 출력하지 않는다. 사이트에서는 토큰을 브라우저에 저장하지 않는다.

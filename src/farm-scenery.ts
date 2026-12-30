@@ -1,6 +1,7 @@
 // 계절마다 바뀌는 농장 풍경. 한 칸은 8px이고, 좌표와 색은 Figma 시안의 농장 구역과 같다.
 
-export type Season = '봄' | '여름' | '가을' | '겨울'
+export const SEASONS = ['봄', '여름', '가을', '겨울'] as const
+export type Season = (typeof SEASONS)[number]
 
 export const FARM_COLUMNS = 170
 export const FARM_ROWS = 92
@@ -358,4 +359,15 @@ export function seasonOf(day: string): Season {
   if (month >= 3 && month <= 5) return '봄'
   if (month >= 6 && month <= 8) return '여름'
   return month >= 9 && month <= 11 ? '가을' : '겨울'
+}
+
+/** 직접 고른 배경. 안 골랐거나 날짜를 따르면 undefined다. */
+export function readBackground(
+  text: string | undefined,
+  warn: (message: string) => void,
+): Season | undefined {
+  if (text === undefined || text === '날짜') return undefined
+  const season = SEASONS.find((name) => name === text)
+  if (!season) warn(`배경은 봄, 여름, 가을, 겨울, 날짜 중에서 적는다: ${text}`)
+  return season
 }

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="GitHub 커밋을 먹고 자라는 돼지 도감" />
+    <title>꿀꿀커밋 돼지 도감</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main id="ranch" hidden>
+      <section class="field" aria-label="프로필에 나올 농장">
+        <div id="farm"></div>
+        <div class="yard">
+          <div class="pen">
+            <div class="head">
+              <h2>농장에 나올 돼지 <span id="count"></span></h2>
+              <button class="switch" type="button" role="switch" aria-checked="false" data-visible="farm">
+                프로필에 보이기
+              </button>
+            </div>
+            <ul id="pen"></ul>
+            <button class="plain" type="button" id="auto"></button>
+            <h2 id="themes-title">농장 배경</h2>
+            <ul id="themes" aria-labelledby="themes-title"></ul>
+          </div>
+          <div class="ability">
+            <h2>능력치 카드</h2>
+            <button class="switch" type="button" role="switch" aria-checked="false" data-visible="card">
+              프로필에 보이기
+            </button>
+            <div id="card"></div>
+          </div>
+        </div>
+        <div class="save">
+          <button class="sign" type="button" id="save">프로필에 저장</button>
+          <p id="changed" role="status"></p>
+        </div>
+      </section>
+      <section class="dex">
+        <h1 id="title">돼지 도감</h1>
+        <p id="met"></p>
+        <nav id="tabs" aria-label="돼지 분류"></nav>
+        <ul id="dex"></ul>
+      </section>
+    </main>
+
+    <main id="gate" class="scene">
+      <div class="backdrop" id="scenery" aria-hidden="true"></div>
+      <div class="board posts">
+        <div class="crowd" id="greeters" aria-hidden="true"></div>
+        <form class="notice" id="find" action="./">
+          <h1>꿀꿀커밋 돼지 도감</h1>
+          <p id="message" role="status">불러오고 있어요</p>
+          <div id="ask" hidden>
+            <label for="user">GitHub 아이디</label>
+            <div class="row">
+              <input id="user" name="user" required autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="39" />
+              <button class="sign" type="submit">도감 보기</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <dialog id="pig" aria-label="돼지 카드">
+      <div class="stand">
+        <div id="big"></div>
+        <div id="acts"></div>
+        <button class="plain" type="button" data-close>닫기</button>
+      </div>
+    </dialog>
+
+    <dialog id="saving" aria-labelledby="saving-title">
+      <div class="board">
+        <div class="crowd" id="leaving" aria-hidden="true"></div>
+        <div class="notice">
+        <h2 id="saving-title">프로필에 저장</h2>
+        <p id="saving-text" role="status"></p>
+        <div class="row" id="saving-acts"></div>
+        <div id="readme" hidden>
+          <p>프로필 README.md에서 카드와 농장이 나올 자리에 이 두 줄을 한 번만 넣어 주세요.</p>
+          <pre id="marks"></pre>
+          <button class="plain" type="button" data-copy="marks">두 줄 복사</button>
+        </div>
+        <details id="manual">
+          <summary>직접 붙여넣기</summary>
+          <p>아래 설정을 복사해서 프로필 레포의 pigs.yml에 전부 지우고 붙여넣어요.</p>
+          <pre id="yaml"></pre>
+          <div class="row">
+            <button class="plain" type="button" data-copy="yaml">설정 복사</button>
+            <a class="plain" id="edit" href="https://github.com" target="_blank" rel="noopener">GitHub에서 pigs.yml 열기</a>
+          </div>
+        </details>
+        <button class="plain" type="button" data-close>닫기</button>
+        </div>
+      </div>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

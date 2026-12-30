@@ -105,12 +105,11 @@ jobs:
         with:
           commit: 'false'
 
-      - name: 카드, 도감, 농장이 만들어졌는지 확인
+      - name: 카드, 농장, 기록이 만들어졌는지 확인
         run: |
           grep -q '<title>' kkulkkul/card.svg
           grep -q '돼지 농장' kkulkkul/farm.svg
-          grep -q 'pigs/basic.md' kkulkkul/DEX.md
-          test "$(ls kkulkkul/pigs/*.svg kkulkkul/tiles/*.svg | wc -l)" -eq 132
+          jq -e '.version == 1 and (.pigs | length) == 66' kkulkkul/dex.json
           jq -e '.basic' kkulkkul/met.json
 
   audit:

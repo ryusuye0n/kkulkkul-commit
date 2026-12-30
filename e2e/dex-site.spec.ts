@@ -1,0 +1,228 @@
+// 도감 사이트를 진짜 브라우저에서 눌러 본다. GitHub 응답은 모두 흉내 낸다.
+import { expect, type Page, type Route, test } from '@playwright/test'
+import { END, START } from '../src/readme.ts'
+import { type DexRecord, formatRecord } from '../src/record.ts'
+import { formatSettings, parseSettings } from '../src/settings.ts'
+import { dexRecord } from '../test/fixtures.ts'
+
+const SITE = 'http://localhost:4173/'
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+
+async function visit(
+  page: Page,
+  { record = dexRecord(), readme = `${START}${END}`, path = '?user=me' } = {},
+) {
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text())
+  })
+  await page.route('https://raw.githubusercontent.com/**', (route) =>
+    route.fulfill({
+      headers: CORS,
+      body: route.request().url().endsWith('dex.json') ? formatRecord(record) : readme,
+    }),
+  )
+  await page.goto(SITE + path)
+  return problems
+}
+
+const yaml = async (page: Page) => parseSettings((await page.locator('#yaml').textContent()) ?? '')
+
+test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴다', async ({ page }) => {
+  const problems = await visit(page)
+  await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
+  await expect(page.locator('#count')).toHaveText('3 / 10')
+  await expect(page.locator('#farm .turn2')).toBeVisible()
+  await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
+
+  await page.locator('#dex [data-toggle=ghost]').click()
+  await expect(page.locator('#toast')).toHaveText('유령 돼지가 농장에 왔어요')
+  await expect(page.locator('#farm title')).toContainText('유령 돼지(산책)')
+  await page.getByRole('button', { name: '기본 돼지 농장에서 빼기' }).click()
+  await expect(page.locator('#farm title')).not.toContainText('기본 돼지')
+  await page.getByRole('button', { name: '가을' }).click()
+  await expect(page.locator('#farm title')).toContainText('가을 돼지 농장')
+
+  await page.locator('#dex [data-open=ghost]').click()
+  await page.getByRole('button', { name: '능력치 카드 대표로' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('switch', { name: '능력치 카드' }).click()
+  await expect(page.locator('#card')).toHaveClass('off')
+  await expect(page.locator('#changed')).toHaveText('아직 저장하지 않았어요')
+
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  expect(await yaml(page)).toEqual({
+    name: '농장주',
+    pig: '유령 돼지',
+    card: '끄기',
+    farm: '켜기',
+    background: '가을',
+    max: '3',
+    rest: '비워두기',
+    pigs: ['유령 돼지', '선비 돼지', 'Dart 돼지'],
+  })
+  expect(problems).toEqual([])
+})
+
+test('못 모은 돼지는 카드만 보이고 농장에 보낼 수 없다', async ({ page }) => {
+  await visit(page)
+  await page.getByRole('button', { name: '언어 1/40' }).click()
+  await expect(page.locator('#dex .tile')).toHaveCount(40)
+  await expect(page.locator('#dex .tile').first()).toContainText('Dart 돼지')
+  await page.locator('[data-open=kotlin]').click()
+  await expect(page.locator('#acts')).toHaveText(
+    '아직 못 만났어요. 조건을 채우면 농장에 보낼 수 있어요.',
+  )
+})
+
+test('남의 기록에 적힌 글자는 코드로 실행되지 않는다', async ({ page }) => {
+  const record = dexRecord()
+  const evil = '<img src=x onerror="document.title=1">'
+  record.card.name = evil
+  record.settings.name = evil
+  await visit(page, { record })
+  await expect(page.locator('#card')).toContainText('<img')
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect(page.locator('img')).toHaveCount(0)
+})
+
+test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async ({ page }) => {
+  await page.route('https://raw.githubusercontent.com/**', (route) =>
+    route.fulfill({ status: 404, headers: CORS }),
+  )
+  await page.goto(`${SITE}?user=nobody`)
+  await expect(page.locator('#message')).toContainText('nobody의 돼지 기록이 없어요')
+  await page.goto(`${SITE}?user=../evil`)
+  await expect(page.locator('#message')).toHaveText('GitHub 아이디를 다시 확인해 주세요.')
+  await page.goto(SITE)
+  await page.getByLabel('GitHub 아이디').fill('me')
+  await page.getByRole('button', { name: '도감 보기' }).click()
+  await expect(page).toHaveURL(`${SITE}?user=me`)
+})
+
+/** 로그인과 저장을 흉내 낸다. 저장한 내용은 stored에 남는다. */
+async function fakeGitHub(
+  page: Page,
+  { canWrite = true, me = 'me', current = formatSettings(dexRecord().settings) } = {},
+) {
+  const stored: { text?: string; tokens: string[] } = { tokens: [] }
+  await page.route('https://github.com/login/oauth/authorize?**', (route) => {
+    const query = new URL(route.request().url()).searchParams
+    const back = new URL(query.get('redirect_uri') ?? '')
+    back.search = `?code=abc&state=${query.get('state')}`
+    return route.fulfill({ status: 302, headers: { location: back.href } })
+  })
+  await page.route(`${SITE}api/login`, (route) =>
+    route.fulfill({ headers: CORS, json: { token: 'secret' } }),
+  )
+  const file = (text: string) => ({ sha: '1', content: Buffer.from(text).toString('base64') })
+  await page.route('https://api.github.com/**', (route: Route) => {
+    const request = route.request()
+    const cors = { ...CORS, 'access-control-allow-methods': '*' }
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, 'access-control-allow-headers': 'authorization, accept' },
+      })
+    }
+    stored.tokens.push(request.headers().authorization ?? '')
+    const reply = (json: object, status = 200) => route.fulfill({ status, headers: cors, json })
+    if (request.url().endsWith('/user')) return reply({ login: me })
+    if (request.method() === 'PUT') {
+      if (!canWrite) return reply({}, 403)
+      const { content } = request.postDataJSON() as { content: string }
+      stored.text = Buffer.from(content, 'base64').toString()
+      return reply({})
+    }
+    if (request.url().endsWith('pigs.yml')) return reply(file(stored.text ?? current))
+    const settings = parseSettings(stored.text ?? '')
+    const visible = { card: settings.card !== '끄기', farm: settings.farm === '켜기' }
+    const record: DexRecord = dexRecord({ settings, visible, picked: ['ghost'] })
+    return reply(file(formatRecord(record)))
+  })
+  return stored
+}
+
+test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 때까지 알려 준다', async ({ page }) => {
+  const stored = await fakeGitHub(page)
+  const problems = await visit(page)
+  await page.getByRole('switch', { name: '농장' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await expect(page.locator('#saving-text')).toHaveText(
+    '저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.',
+  )
+  await expect(page).toHaveURL(`${SITE}?user=me`)
+  expect(stored.text).toBe(formatSettings({ ...dexRecord().settings, farm: '끄기' }))
+  expect(new Set(stored.tokens)).toEqual(new Set(['Bearer secret']))
+  await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
+  await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
+  await expect(page.locator('#farm')).toHaveClass('off')
+  // 토큰은 브라우저에 남기지 않는다.
+  expect(
+    await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }])),
+  ).toBe('[{},{}]')
+  expect(problems).toEqual([])
+})
+
+test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되고, 직접 고친 설정은 남는다', async ({
+  page,
+}) => {
+  const current = '이름: 방금 바꾼 이름\n농장: 켜기\n'
+  const stored = await fakeGitHub(page, { current })
+  await visit(page)
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await expect(page.locator('#saving-text')).toContainText('저장했어요')
+  expect(stored.text).toBe(`${current}배경: 겨울\n`)
+  await page.locator('#saving [data-close]').click()
+  await page.getByRole('button', { name: '봄' }).click()
+  await page.getByRole('switch', { name: '카드' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect
+    .poll(() => parseSettings(stored.text ?? ''))
+    .toEqual({ name: '방금 바꾼 이름', farm: '켜기', card: '끄기', background: '봄' })
+  await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
+  await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
+})
+
+test('다른 사람의 아이디가 적힌 기록은 열지 않는다', async ({ page }) => {
+  await visit(page, { record: dexRecord({ login: 'victim' }) })
+  await expect(page.locator('#message')).toContainText('me의 돼지 기록을 읽지 못했어요')
+  await expect(page.locator('#ranch')).toBeHidden()
+})
+
+test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page }) => {
+  await fakeGitHub(page, { canWrite: false })
+  await visit(page)
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await expect(page.getByRole('button', { name: 'GitHub에서 허락하기' })).toBeVisible()
+
+  await page.goto(`${SITE}?code=stolen&state=wrong`)
+  await expect(page.locator('#message')).toContainText('GitHub 아이디를 적으면')
+})
+
+test('README에 표시가 없으면 넣을 두 줄을 보여 준다', async ({ page }) => {
+  await visit(page, { readme: '# 안녕' })
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect(page.locator('#marks')).toHaveText(`${START}\n${END}`)
+})
+
+for (const width of [320, 360, 768, 1440]) {
+  test(`너비 ${width}에서 가로로 넘치지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await visit(page)
+    await expect(page.locator('#dex .tile').first()).toBeVisible()
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(await overflow()).toBe(0)
+    await page.getByRole('button', { name: '프로필에 저장' }).click()
+    const box = await page.locator('#saving .board').boundingBox()
+    expect(box?.x).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
+  })
+}

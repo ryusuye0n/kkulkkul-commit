@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { FarmPig } from '../src/farm.ts'
 import { textToSvg } from '../src/glyphs.ts'
-import { describeMeeting, drawPigCard, drawTile } from '../src/pig-card.ts'
+import { describeMeeting, drawPigCard } from '../src/pig-card.ts'
 import { findPig, PIGS, type Pig, type Scene } from '../src/pigs.ts'
 import { drawScenery } from '../src/scenery.ts'
 import { pigEntry } from './fixtures.ts'
@@ -43,12 +43,10 @@ describe('확정된 디자인', () => {
     },
   )
 
-  it('만난 돼지와 못 만난 돼지의 칸과 카드', () => {
+  it('만난 돼지와 못 만난 돼지의 카드', () => {
     const go = met('go', { together: { commits: 517, bestDay: 13 } })
     const boar = unmet('wild-boar', 17)
-    expect(
-      [go, boar].flatMap((entry) => [drawTile(entry), drawPigCard(entry)]).map(hash),
-    ).toMatchSnapshot()
+    expect([go, boar].map(drawPigCard).map(hash)).toMatchSnapshot()
   })
 })
 
@@ -65,8 +63,7 @@ describe('돼지 카드', () => {
     const svg = drawPigCard(unmet('go', 120))
     expect(svg).toContain(outline('???', 'do-hyeon', 29.7))
     expect(svg).not.toContain('#7fd6e8')
-    expect(drawTile(unmet('go'))).not.toContain('#7fd6e8')
-    expect(drawTile(met('go'))).toContain('#7fd6e8')
+    expect(drawPigCard(met('go'))).toContain('#7fd6e8')
   })
 
   it.each([
@@ -89,10 +86,9 @@ describe('돼지 카드', () => {
   it('66종 모두 이미지 밖의 것을 쓰지 않고 그린다', () => {
     for (const pig of PIGS) {
       for (const entry of [pigEntry(pig), pigEntry(pig, { metOn: '2026-05-07' })]) {
-        for (const svg of [drawTile(entry), drawPigCard(entry)]) {
-          expect(svg).toMatch(/^<svg .*<\/svg>$/)
-          expect(svg).not.toMatch(/NaN|undefined|<text|<image|href|font-family/)
-        }
+        const svg = drawPigCard(entry)
+        expect(svg).toMatch(/^<svg .*<\/svg>$/)
+        expect(svg).not.toMatch(/NaN|undefined|<text|<image|href|font-family/)
       }
     }
   })

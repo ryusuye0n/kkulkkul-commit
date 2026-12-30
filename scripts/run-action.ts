@@ -2,7 +2,7 @@
 import { collectActivity } from '../src/activity.ts'
 import { createClient } from '../src/github.ts'
 import { publish } from '../src/publish.ts'
-import { OUTPUT_FOLDER, updateProfile } from '../src/update.ts'
+import { updateProfile } from '../src/update.ts'
 
 const {
   GITHUB_WORKSPACE: folder,
@@ -21,13 +21,13 @@ const warn = (message: string) => notify('warning', message)
 try {
   if (!folder || !login || !token) throw new Error('GitHub Actions 안에서만 실행할 수 있다')
   const query = createClient({ token })
-  await updateProfile({
+  const paths = await updateProfile({
     folder,
     warn,
     collect: () => collectActivity({ login, token, query, warn }),
   })
   if (commit === 'true') {
-    const published = await publish(folder, OUTPUT_FOLDER)
+    const published = await publish(folder, paths)
     console.log(published ? '새 카드를 올렸다' : '바뀐 것이 없어 커밋하지 않았다')
   }
 } catch (error) {
