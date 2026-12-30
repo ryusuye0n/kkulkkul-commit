@@ -15,6 +15,13 @@ describe('돼지 그림', () => {
     }
   })
 
+  // README에 여러 마리를 올려도 가볍게 뜨도록 한 마리의 크기를 묶어 둔다.
+  it('한 마리의 SVG가 6KB를 넘지 않는다', () => {
+    for (const pig of PIGS) {
+      expect(Buffer.byteLength(pixelsToSvg(drawPig(pig))), pig.name).toBeLessThan(6 * 1024)
+    }
+  })
+
   it('66종의 그림이 모두 다르다', () => {
     expect(new Set(PIGS.map((pig) => pixelsToSvg(drawPig(pig)))).size).toBe(66)
   })
