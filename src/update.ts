@@ -1,8 +1,9 @@
-// 프로필 레포 폴더에 카드와 만난 돼지 기록을 새로 쓴다.
+// 프로필 레포 폴더에 카드, 도감, 만난 돼지 기록을 새로 쓴다.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Activity } from './activity.ts'
 import { drawCard } from './card.ts'
+import { buildDex } from './dex.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
 import { buildCard } from './profile.ts'
 import { parseSettings } from './settings.ts'
@@ -59,7 +60,15 @@ export async function updateProfile(options: UpdateOptions): Promise<void> {
   const farm = buildFarm(activity, { met: known, now })
   const card = buildCard(activity, farm, { settings: parseSettings(settings ?? ''), now, warn })
 
-  await mkdir(output, { recursive: true })
-  await writeFile(join(output, 'card.svg'), `${drawCard(card)}\n`)
-  await writeFile(join(output, MET_FILE), `${JSON.stringify(metDays(farm), null, 2)}\n`)
+  const files = new Map([
+    ['card.svg', drawCard(card)],
+    ...buildDex(farm, activity.login),
+    [MET_FILE, JSON.stringify(metDays(farm), null, 2)],
+  ])
+  for (const folder of new Set([...files.keys()].map(dirname))) {
+    await mkdir(join(output, folder), { recursive: true })
+  }
+  await Promise.all(
+    [...files].map(([path, content]) => writeFile(join(output, path), `${content}\n`)),
+  )
 }
