@@ -63,6 +63,7 @@
 - 타입 체크: `npm run typecheck`
 - 린트와 포맷 검사: `npm run lint` (자동 수정은 `npm run lint:fix`)
 - 테스트: `npm test`
+- 글자 데이터 다시 만들기: `npm run build:glyphs` (Galmuri 버전을 올렸을 때만 실행한다)
 - PR 규칙 검사: CI의 `pr-rules`가 `npm run check:pr`로 실행한다. 규칙은 `scripts/pr-rules.ts`에 있다.
 
 ## 코드 스타일
@@ -76,4 +77,5 @@
 - 런타임 의존성(`dependencies`)을 추가하지 않는다.
 - 정해진 돼지 그림의 색과 모양을 바꾸지 않는다.
 - 비공개 레포의 이름이나 커밋 메시지를 결과 파일에 넣지 않는다.
+- `src/data/*.generated.json`을 손으로 고치지 않는다. 고칠 일이 있으면 `scripts/build-glyphs.ts`를 고쳐 다시 만든다.
 - 토큰을 커밋하거나 출력하지 않는다.
