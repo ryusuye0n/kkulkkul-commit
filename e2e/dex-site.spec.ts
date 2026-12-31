@@ -3,6 +3,7 @@ import { expect, type Page, type Route, test } from '@playwright/test'
 import { END, START } from '../src/readme.ts'
 import { type DexRecord, formatRecord } from '../src/record.ts'
 import { formatSettings, parseSettings } from '../src/settings.ts'
+import { WORKFLOW, WORKFLOW_FILE } from '../src/workflow.ts'
 import { dexRecord } from '../test/fixtures.ts'
 
 const SITE = 'http://localhost:4173/'
@@ -116,7 +117,9 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
     route.fulfill({ status: 404, headers: CORS }),
   )
   await page.goto(`${SITE}?user=nobody`)
-  await expect(page.locator('#message')).toContainText('nobody의 돼지 기록이 없어요')
+  await expect(page.locator('#message')).toHaveText('nobody의 프로필에는 아직 돼지가 없어요.')
+  await page.getByRole('link', { name: '다른 아이디 보기' }).click()
+  await expect(page.getByLabel('GitHub 아이디')).toBeVisible()
   await page.goto(`${SITE}?user=../evil`)
   await expect(page.locator('#message')).toHaveText('GitHub 아이디를 다시 확인해 주세요.')
   await page.goto(SITE)
@@ -270,6 +273,80 @@ test('다른 사람의 아이디가 적힌 기록은 열지 않는다', async ({
   await visit(page, { record: dexRecord({ login: 'victim' }) })
   await expect(page.locator('#message')).toContainText('me의 돼지 기록을 읽지 못했어요')
   await expect(page.locator('#ranch')).toBeHidden()
+})
+
+/** 처음에는 꿀꿀커밋이 없고, 워크플로를 올린 뒤에 기록이 생기는 프로필 */
+async function fakeNewProfile(page: Page, { hasRepo = true, canWrite = true } = {}) {
+  const files: Record<string, string> = {}
+  const state = { files, hasRepo, canWrite }
+  await fakeGitHub(page)
+  await page.route('https://raw.githubusercontent.com/**', (route) =>
+    route.fulfill({ status: 404, headers: CORS }),
+  )
+  await page.route('https://api.github.com/repos/**', (route) => {
+    const request = route.request()
+    if (request.method() === 'OPTIONS') return route.fallback()
+    const reply = (json: object, status = 200) => route.fulfill({ status, headers: CORS, json })
+    const path = request.url().split('/repos/me/me')[1] ?? ''
+    if (path === '') {
+      return state.hasRepo ? reply({ id: 22, owner: { id: 11 }, private: false }) : reply({}, 404)
+    }
+    const name = path.replace('/contents/', '')
+    if (request.method() === 'PUT') {
+      if (!state.canWrite) return reply({}, 403)
+      const { content } = request.postDataJSON() as { content: string }
+      files[name] = Buffer.from(content, 'base64').toString()
+      return reply({}, 201)
+    }
+    if (name.endsWith('dex.json') && files[WORKFLOW_FILE]) {
+      const content = Buffer.from(formatRecord(dexRecord())).toString('base64')
+      return reply({ sha: '1', content })
+    }
+    return reply({}, 404)
+  })
+  return state
+}
+
+test('돼지가 없는 프로필은 사이트에서 바로 데려온다', async ({ page }) => {
+  const { files } = await fakeNewProfile(page)
+  await page.goto(`${SITE}?user=me`)
+  await expect(page.locator('#message')).toHaveText('me의 프로필에는 아직 돼지가 없어요.')
+  await expect(page.locator('#ask')).toBeHidden()
+  await page.getByRole('button', { name: '돼지 데려오기' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('돼지를 부르고 있어요')
+  await expect(page.locator('#manual')).toBeHidden()
+  expect(files).toEqual({ 'README.md': `${START}\n${END}\n`, [WORKFLOW_FILE]: WORKFLOW })
+  await expect(page.locator('#saving-title')).toHaveText('돼지가 도착했어요!', { timeout: 15_000 })
+  await page.getByRole('button', { name: '돼지 고르기' }).click()
+  await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
+  // 이어서 저장할 때 다시 로그인하지 않는다.
+  await openPanel(page, '배경')
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
+  expect(files['pigs.yml']).toContain('배경: 겨울')
+})
+
+test('프로필 레포가 없거나 허락하지 않았으면 할 일을 알려 주고 이어서 한다', async ({ page }) => {
+  const state = await fakeNewProfile(page, { hasRepo: false, canWrite: false })
+  await page.goto(`${SITE}?user=me`)
+  await page.getByRole('button', { name: '돼지 데려오기' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.getByRole('link', { name: '레포 만들기' })).toHaveAttribute(
+    'href',
+    'https://github.com/new?name=me&visibility=public',
+  )
+  state.hasRepo = true
+  await page.getByRole('button', { name: '만들었어요' }).click()
+  await page.route('https://github.com/apps/**', (route) =>
+    route.fulfill({ status: 302, headers: { location: `${SITE}?installation_id=1` } }),
+  )
+  const allow = page.getByRole('button', { name: 'GitHub에서 허락하기' })
+  await expect(allow).toBeVisible()
+  state.canWrite = true
+  await allow.click()
+  await expect(page.locator('#saving-title')).toHaveText('돼지가 도착했어요!', { timeout: 15_000 })
 })
 
 test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page }) => {

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { collectActivity, mapLimited } from '../src/activity.ts'
-import { AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE } from '../src/commit-titles.ts'
+import {
+  AUTO_COMMIT_TITLE,
+  SETTINGS_COMMIT_TITLE,
+  SETUP_COMMIT_TITLE,
+} from '../src/commit-titles.ts'
 import type { LoggedCommit } from '../src/git-log.ts'
 import type { Query } from '../src/github.ts'
 
@@ -47,6 +51,7 @@ const HISTORIES: Record<string, ReturnType<typeof page>[]> = {
         node('c3', '03'),
         node('auto', '04', AUTO_COMMIT_TITLE),
         node('set', '05', SETTINGS_COMMIT_TITLE),
+        node('setup', '05', SETUP_COMMIT_TITLE),
       ],
       'next',
     ),
