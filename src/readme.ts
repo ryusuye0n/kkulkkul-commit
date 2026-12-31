@@ -18,7 +18,7 @@ export function fillReadme(readme: string, login: string, visible: Visibility): 
   const newline = readme.includes('\r\n') ? '\r\n' : '\n'
   const images = (['farm', 'card'] as const)
     .filter((name) => visible[name])
-    .map((name) => `<a href="${SITE_URL}?user=${login}">${IMAGES[name]}</a>`)
+    .map((name) => `<p align="center"><a href="${SITE_URL}?user=${login}">${IMAGES[name]}</a></p>`)
   const body = images.length > 0 ? ['', ...images, ''].join(newline + newline) : newline
   return readme.slice(0, start + START.length) + body + readme.slice(end)
 }
