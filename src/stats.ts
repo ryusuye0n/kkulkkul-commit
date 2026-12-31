@@ -27,7 +27,7 @@ const DAWN_SHARE = 0.25
 
 /** 99점이 되는 양. 처음에는 빨리 오르고 뒤로 갈수록 천천히 오른다. */
 const FULL = {
-  commits: 4000,
+  commits: 10_000,
   days: 350,
   streak: 150,
   solved: 1500,
