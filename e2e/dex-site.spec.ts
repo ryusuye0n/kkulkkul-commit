@@ -100,6 +100,35 @@ test('못 모은 돼지는 카드만 보이고 농장에 보낼 수 없다', asy
   )
 })
 
+test('돼지 카드가 마우스를 따라 기울어도 창에 스크롤바가 생기지 않는다', async ({ page }) => {
+  await visit(page)
+  await page.locator('#dex [data-open=ghost]').click()
+  await page.locator('#big').hover({ position: { x: 8, y: 8 } })
+  await expect(page.locator('#big')).toHaveAttribute('style', /rotateY\(-/)
+  await expect(page.locator('#pig')).toHaveCSS('overflow', 'visible')
+})
+
+test('돼지 카드를 보는 동안 뒤의 도감은 스크롤되지 않는다', async ({ page }) => {
+  await visit(page)
+  const top = () => page.evaluate(() => window.scrollY)
+  await page.getByRole('button', { name: '언어 1/40' }).click()
+  await page.locator('#dex .tile').first().hover()
+  await page.mouse.wheel(0, 300)
+  await expect.poll(top).toBeGreaterThan(0)
+  await page.locator('#dex [data-open=typescript]').click()
+  await expect(page.locator('#pig')).toBeVisible()
+  const before = await top()
+  await page.locator('#big').hover()
+  await page.mouse.wheel(0, 300)
+  await page.waitForTimeout(300)
+  expect(await top()).toBe(before)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#pig')).toBeHidden()
+  await page.locator('#dex [data-open=typescript]').hover()
+  await page.mouse.wheel(0, 300)
+  await expect.poll(top).toBeGreaterThan(before)
+})
+
 test('남의 기록에 적힌 글자는 코드로 실행되지 않는다', async ({ page }) => {
   const record = dexRecord()
   const evil = '<img src=x onerror="document.title=1">'
