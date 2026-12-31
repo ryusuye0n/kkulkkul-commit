@@ -1,10 +1,10 @@
 // 돼지 판정에 필요한 활동 기록을 모은다.
-import { AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE } from './commit-titles.ts'
+import { AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE, SETUP_COMMIT_TITLE } from './commit-titles.ts'
 import { type LoggedCommit, readLog } from './git-log.ts'
 import type { Query } from './github.ts'
 import { isReadme, languagesOf } from './languages.ts'
 
-const OWN_TITLES = [AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE]
+const OWN_TITLES = [AUTO_COMMIT_TITLE, SETTINGS_COMMIT_TITLE, SETUP_COMMIT_TITLE]
 
 export interface Commit {
   oid: string

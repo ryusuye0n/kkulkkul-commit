@@ -604,7 +604,20 @@ pre {
   color: var(--slate);
   text-wrap: balance;
 }
-#find .row {
+/* 안내 창이 뜨면 같은 모양의 간판이 뒤에 겹쳐 보이지 않게 한다. */
+body:has(#saving[open]) #gate .board {
+  visibility: hidden;
+}
+#bring {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+#bring[hidden] {
+  display: none;
+}
+#ask .row {
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 0;
