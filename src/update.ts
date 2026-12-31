@@ -6,8 +6,9 @@ import { createClock } from './calendar.ts'
 import { drawCard } from './card.ts'
 import { buildFarm, type MetDays, metDays } from './farm.ts'
 import { pickFarmPigs } from './farm-pick.ts'
-import { readBackground, seasonOf } from './farm-scenery.ts'
-import { drawFarm } from './farm-view.ts'
+import { readSpace } from './farm-roam.ts'
+import { NO_SCENERY, readBackground, seasonOf } from './farm-scenery.ts'
+import { drawFarm, drawPigsOnly } from './farm-view.ts'
 import { PIGS } from './pigs.ts'
 import { buildCard } from './profile.ts'
 import { fillReadme, SITE_URL } from './readme.ts'
@@ -103,13 +104,17 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
     ],
   ])
   if (visible.card) files.set('card.svg', drawCard(card))
-  if (visible.farm)
-    files.set(
-      'farm.svg',
-      drawFarm(picked, readBackground(settings.background, warn) ?? seasonOf(day)),
-    )
+  let farmWidth: string | undefined
+  if (visible.farm) {
+    const background = readBackground(settings.background, warn) ?? seasonOf(day)
+    if (background === NO_SCENERY) {
+      const space = readSpace(settings, warn)
+      farmWidth = String(space.width)
+      files.set('farm.svg', drawPigsOnly(picked, space))
+    } else files.set('farm.svg', drawFarm(picked, background))
+  }
 
-  const filled = readme === undefined ? undefined : fillReadme(readme, login, visible)
+  const filled = readme === undefined ? undefined : fillReadme(readme, login, visible, farmWidth)
   const stale = [...OLD_FILES]
   // README에 예전 도감 링크가 남아 있으면 지우지 않고 사이트로 안내한다.
   if (filled?.includes(`${OUTPUT_FOLDER}/${OLD_DEX}`)) {

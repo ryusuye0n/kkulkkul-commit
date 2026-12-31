@@ -89,6 +89,11 @@ describe('프로필 새로 그리기', () => {
     await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n')
     await update()
     expect(await read('kkulkkul/farm.svg')).toContain('여름 돼지 농장')
+    await writeFile(join(folder, 'pigs.yml'), '농장: 켜기\n배경: 없음\n너비: 600\n높이: 900\n')
+    const warn = vi.fn()
+    await update({}, warn)
+    expect(await read('kkulkkul/farm.svg')).toContain('width="600" height="600"')
+    expect(warn).toHaveBeenCalledExactlyOnceWith('높이는 130부터 600 사이의 숫자로 적는다: 900')
   })
 
   it('예전 도감 파일만 지우고, 같은 폴더의 다른 파일은 둔다', async () => {
