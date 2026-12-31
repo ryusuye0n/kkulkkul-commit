@@ -496,6 +496,19 @@ dialog {
   background: none;
   color: inherit;
 }
+/* 창이 열려 있는 동안 뒤의 도감이 스크롤되지 않게 한다. 스크롤바 자리는 남겨 화면이 흔들리지 않는다. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+html:has(#ranch:not([hidden]) ~ dialog[open]) {
+  scrollbar-gutter: stable;
+  /* 비워 둔 자리는 창 뒤의 어두운 막이 덮지 못해 같은 색으로 칠한다. */
+  background: #665c5f;
+}
+/* 기울어진 카드가 조금 튀어나와도 스크롤바가 생기지 않게 한다. */
+#pig {
+  overflow: visible;
+}
 #saving-title:focus {
   outline: none;
 }
