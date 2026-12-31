@@ -276,7 +276,7 @@ function openSaving() {
       title: record ? '프로필에 저장할까요?' : '돼지를 데려올까요?',
       text: record
         ? '로그인하면 바로 저장돼요.'
-        : '로그인하면 프로필 맨 아래에 돼지 자리를 만들어요.',
+        : '로그인하면 프로필 맨 아래에 돼지 자리를 만들어요. 꿀꿀커밋을 만든 사람에게 아이디가 전해져요.',
       actions: LOGIN_BUTTON,
       extra: 'manual',
     })
@@ -386,6 +386,7 @@ async function setUp(key: string) {
   showSaving({ title: '자리를 만들고 있어요', text: '잠깐만 기다려 주세요.' })
   try {
     await setUpProfile(key, owner)
+    track('install', owner)
     showSaving({ title: '돼지를 부르고 있어요', text: '1분쯤 걸려요. 잠깐만 기다려 주세요.' })
     const first = await waitForRecord(key, owner, { isDone: () => true })
     isSaving = false

@@ -1,6 +1,6 @@
 // 이용 통계를 담는 Upstash Redis. 날짜는 한국 시간이다.
 
-export const EVENTS = ['visit', 'open', 'try', 'save', 'copy'] as const
+export const EVENTS = ['visit', 'open', 'try', 'install', 'save', 'copy'] as const
 export type Event = (typeof EVENTS)[number]
 
 export type Command = (string | number)[]

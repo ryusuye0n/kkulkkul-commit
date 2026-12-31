@@ -40,7 +40,7 @@
 }
 #today {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   margin-top: 10px;
   border-block: 4px solid var(--ink);
 }
@@ -109,6 +109,6 @@
 }
 @media (min-width: 600px) and (max-width: 860px) {
   .stats tr {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

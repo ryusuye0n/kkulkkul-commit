@@ -339,6 +339,11 @@ async function fakeNewProfile(page: Page, { hasRepo = true, canWrite = true } = 
 
 test('돼지가 없는 프로필은 사이트에서 바로 데려온다', async ({ page }) => {
   const { files } = await fakeNewProfile(page)
+  const events: string[] = []
+  await page.route(`${SITE}api/stats`, (route) => {
+    events.push(route.request().postData() ?? '')
+    return route.fulfill({ status: 204 })
+  })
   await page.goto(`${SITE}?user=me`)
   await expect(page.locator('#message')).toHaveText('me의 프로필에는 아직 돼지가 없어요.')
   await expect(page.locator('#ask')).toBeHidden()
@@ -347,6 +352,7 @@ test('돼지가 없는 프로필은 사이트에서 바로 데려온다', async 
   await expect(page.locator('#saving-title')).toHaveText('돼지를 부르고 있어요')
   await expect(page.locator('#manual')).toBeHidden()
   expect(files).toEqual({ 'README.md': `${START}\n${END}\n`, [WORKFLOW_FILE]: WORKFLOW })
+  await expect.poll(() => events).toContain('install me')
   await expect(page.locator('#saving-title')).toHaveText('돼지가 도착했어요!', { timeout: 15_000 })
   await page.getByRole('button', { name: '돼지 고르기' }).click()
   await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
@@ -482,6 +488,7 @@ test('주인 계정으로 로그인해야 이용 통계를 본다', async ({ pag
     visit,
     open: none,
     try: none,
+    install: none,
     save: none,
     copy: none,
   })
@@ -501,7 +508,7 @@ test('주인 계정으로 로그인해야 이용 통계를 본다', async ({ pag
   isOwner = true
   await login.click()
   await expect(page.locator('#today div').first()).toHaveText('들어옴121,234번')
-  await expect(page.locator('#days tr')).toHaveText(['12월 30일121,234번0000', '12월 29일00000'])
+  await expect(page.locator('#days tr')).toHaveText(['12월 30일121,234번00000', '12월 29일000000'])
   await expect(page).toHaveURL(`${SITE}stats.html`)
   await page.goto(`${SITE}stats.html?code=stolen&state=wrong`)
   await expect(page.locator('#message')).toContainText('다시 로그인해 주세요')
@@ -511,7 +518,8 @@ for (const width of [320, 390, 768]) {
   test(`너비 ${width}에서 통계 숫자가 커져도 겹치거나 잘리지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     const numbers = { people: 123_456, count: 1_234_567 }
-    const events = { visit: numbers, open: numbers, try: numbers, save: numbers, copy: numbers }
+    const names = ['visit', 'open', 'try', 'install', 'save', 'copy']
+    const events = Object.fromEntries(names.map((name) => [name, numbers]))
     await fakeGitHub(page)
     await page.route(`${SITE}api/report`, (route) =>
       route.fulfill({ json: { days: [{ day: '2026-12-30', ...events }] } }),

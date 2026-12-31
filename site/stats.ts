@@ -11,6 +11,7 @@ const NAMES: Readonly<Record<SiteEvent, string>> = {
   visit: '들어옴',
   open: '도감 봄',
   try: '골라 봄',
+  install: '데려감',
   save: '저장',
   copy: '설정 복사',
 }
