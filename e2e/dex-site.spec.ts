@@ -9,9 +9,14 @@ import { dexRecord } from '../test/fixtures.ts'
 const SITE = 'http://localhost:4173/'
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
 
+async function enter(page: Page, login: string) {
+  await page.getByLabel('GitHub 아이디').fill(login)
+  await page.getByRole('button', { name: '내 돼지 보기' }).click()
+}
+
 async function visit(
   page: Page,
-  { record = dexRecord(), readme = `${START}${END}`, path = '?user=me' } = {},
+  { record = dexRecord(), readme = `${START}${END}`, login = 'me' } = {},
 ) {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(error.message))
@@ -31,7 +36,8 @@ async function visit(
     events.push(route.request().postData() ?? '')
     return route.fulfill({ status: 204 })
   })
-  await page.goto(SITE + path)
+  await page.goto(SITE)
+  if (login) await enter(page, login)
   return { problems, events }
 }
 
@@ -146,22 +152,56 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
   await page.route('https://raw.githubusercontent.com/**', (route) =>
     route.fulfill({ status: 404, headers: CORS }),
   )
-  await page.goto(`${SITE}?user=nobody`)
-  await expect(page.locator('#message')).toHaveText('nobody의 프로필에는 아직 돼지가 없어요.')
-  await page.getByRole('link', { name: '다른 아이디 보기' }).click()
-  await expect(page.getByLabel('GitHub 아이디')).toBeVisible()
-  await page.goto(`${SITE}?user=../evil`)
-  await expect(page.locator('#message')).toHaveText('GitHub 아이디를 다시 확인해 주세요.')
   await page.goto(SITE)
-  await page.getByLabel('GitHub 아이디').fill('me')
-  await page.getByRole('button', { name: '내 돼지 보기' }).click()
-  await expect(page).toHaveURL(`${SITE}?user=me`)
+  await enter(page, 'nobody')
+  await expect(page.locator('#message')).toHaveText('nobody의 프로필에는 아직 돼지가 없어요.')
+  await page.getByRole('button', { name: '다른 아이디 보기' }).click()
+  await expect(page.getByLabel('GitHub 아이디')).toBeVisible()
+  await enter(page, '../evil')
+  await expect(page.locator('#message')).toHaveText('GitHub 아이디를 다시 확인해 주세요.')
+})
+
+test('남의 프로필에서 돼지를 눌러도 남의 도감이 아니라 내 도감이 열린다', async ({ page }) => {
+  await visit(page, { login: '' })
+  await page.goto(`${SITE}?user=hikeong`)
+  await expect(page.getByLabel('GitHub 아이디')).toHaveValue('')
+  await expect(page.locator('#ranch')).toBeHidden()
+  await expect(page).toHaveURL(SITE)
+
+  await enter(page, 'me')
+  await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
+  await page.goto(`${SITE}?user=hikeong`)
+  await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
+
+  await page.getByRole('button', { name: '다른 아이디 보기' }).click()
+  await expect(page.getByLabel('GitHub 아이디')).toBeVisible()
+  await expect(page.locator('#ranch')).toBeHidden()
+})
+
+test('첫 화면에서 로그인하면 내 도감이 열리고 저장할 때 다시 묻지 않는다', async ({ page }) => {
+  await fakeGitHub(page)
+  await visit(page, { login: '' })
+  await page.getByRole('button', { name: 'GitHub으로 로그인하기' }).click()
+  await expect(page.getByRole('heading', { name: 'me의 돼지 도감' })).toBeVisible()
+  await expect(page).toHaveURL(SITE)
+  await openPanel(page, '배경')
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
+})
+
+test('첫 화면에서 로그인하지 못하면 다시 하거나 아이디를 적게 한다', async ({ page }) => {
+  await visit(page, { login: '' })
+  await page.route('https://github.com/login/oauth/authorize?**', (route) =>
+    route.fulfill({ status: 302, headers: { location: `${SITE}?error=access_denied` } }),
+  )
+  await page.getByRole('button', { name: 'GitHub으로 로그인하기' }).click()
+  await expect(page.locator('#message')).toContainText('로그인하지 못했어요')
+  await expect(page.getByLabel('GitHub 아이디')).toBeVisible()
 })
 
 test('첫 화면에서 아이디를 적고 들어가도 한 번 들어온 것으로 센다', async ({ page }) => {
-  const { events } = await visit(page, { path: '' })
-  await page.getByLabel('GitHub 아이디').fill('me')
-  await page.getByRole('button', { name: '내 돼지 보기' }).click()
+  const { events } = await visit(page)
   await expect(page.locator('#ranch')).toBeVisible()
   await expect.poll(() => events).toEqual(['visit', 'open'])
 })
@@ -218,7 +258,7 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
   await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
   await expect(page.locator('#manual')).toBeHidden()
-  await expect(page).toHaveURL(`${SITE}?user=me`)
+  await expect(page).toHaveURL(SITE)
   expect(stored.text).toBe(formatSettings({ ...dexRecord().settings, farm: '끄기' }))
   expect(new Set(stored.tokens)).toEqual(new Set(['Bearer secret']))
   await expect(page.locator('#saving-title')).toHaveText('프로필이 바뀌었어요!', {
@@ -229,8 +269,9 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   // 토큰은 브라우저에 남기지 않는다.
   expect(
     await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)]),
-  ).toEqual(['kkulkkul-sent'])
+  ).toEqual(['kkulkkul-sent', 'kkulkkul-login'])
   expect(await page.evaluate(() => sessionStorage.getItem('kkulkkul-sent'))).not.toContain('secret')
+  expect(await page.evaluate(() => localStorage.getItem('kkulkkul-login'))).toBe('me')
   expect(events).toEqual(['visit', 'open', 'try', 'save'])
   expect(problems).toEqual([])
 })
@@ -344,7 +385,8 @@ test('돼지가 없는 프로필은 사이트에서 바로 데려온다', async 
     events.push(route.request().postData() ?? '')
     return route.fulfill({ status: 204 })
   })
-  await page.goto(`${SITE}?user=me`)
+  await page.goto(SITE)
+  await enter(page, 'me')
   await expect(page.locator('#message')).toHaveText('me의 프로필에는 아직 돼지가 없어요.')
   await expect(page.locator('#ask')).toBeHidden()
   await page.getByRole('button', { name: '돼지 데려오기' }).click()
@@ -366,7 +408,8 @@ test('돼지가 없는 프로필은 사이트에서 바로 데려온다', async 
 
 test('프로필 레포가 없거나 허락하지 않았으면 할 일을 알려 주고 이어서 한다', async ({ page }) => {
   const state = await fakeNewProfile(page, { hasRepo: false, canWrite: false })
-  await page.goto(`${SITE}?user=me`)
+  await page.goto(SITE)
+  await enter(page, 'me')
   await page.getByRole('button', { name: '돼지 데려오기' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
   await expect(page.getByRole('link', { name: '레포 만들기' })).toHaveAttribute(
@@ -395,7 +438,8 @@ test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page
   await expect(page.getByRole('button', { name: 'GitHub에서 허락하기' })).toBeVisible()
 
   await page.goto(`${SITE}?code=stolen&state=wrong`)
-  await expect(page.locator('#message')).toContainText('내 돼지들을 만나')
+  await expect(page.locator('#ranch')).toBeVisible()
+  await expect(page.locator('#saving')).toBeHidden()
 })
 
 test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로 간다', async ({ page }) => {

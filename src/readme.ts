@@ -41,7 +41,7 @@ export function fillReadme(
   const isInline = !/(^|\n)[ \t]*$/.test(readme.slice(0, start))
   const align = isInline ? ' align="top"' : ''
   const draw = (name: keyof Visibility) =>
-    `<a href="${SITE_URL}?user=${login}"><img ${sizes[name]}${align} alt="${ALTS[name]}"></a>`
+    `<a href="${SITE_URL}"><img ${sizes[name]}${align} alt="${ALTS[name]}"></a>`
   const images = (['farm', 'card'] as const).filter((name) => visible[name]).map(draw)
   const paragraphs = images.map((image) => `<p align="center">${image}</p>`)
   const body = isInline

@@ -56,6 +56,7 @@
       <section class="dex">
         <h1 id="title">돼지 도감</h1>
         <p id="met"></p>
+        <button class="plain" id="other" type="button" data-other>다른 아이디 보기</button>
         <nav id="tabs" aria-label="돼지 분류"></nav>
         <ul id="dex"></ul>
       </section>
@@ -70,13 +71,14 @@
           <p id="message" role="status">불러오고 있어요</p>
           <div id="bring" hidden>
             <button class="sign" type="button" data-save>돼지 데려오기</button>
-            <a class="plain" href="./">다른 아이디 보기</a>
+            <button class="plain" type="button" data-other>다른 아이디 보기</button>
           </div>
           <div id="ask" hidden>
             <div class="row">
               <input id="user" name="user" aria-label="GitHub 아이디" placeholder="GitHub 아이디" required autocomplete="username" spellcheck="false" autocapitalize="none" maxlength="39" />
               <button class="sign" type="submit">내 돼지 보기</button>
             </div>
+            <button class="plain" id="sign-in" type="button" data-login>GitHub으로 로그인하기</button>
           </div>
         </form>
       </div>

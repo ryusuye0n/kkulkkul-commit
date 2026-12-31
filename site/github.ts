@@ -120,10 +120,15 @@ async function writeFile(token: string, login: string, { path, text, message, sh
   return true
 }
 
-async function checkOwner(token: string, login: string) {
+/** 로그인한 사람의 아이디 */
+export async function readLogin(token: string): Promise<string> {
   const user = await call(token, '/user')
   check(user)
-  const { login: me } = (await user.json()) as { login: string }
+  return ((await user.json()) as { login: string }).login
+}
+
+async function checkOwner(token: string, login: string) {
+  const me = await readLogin(token)
   if (me.toLowerCase() !== login.toLowerCase()) throw new SaveError('다른 사람')
 }
 

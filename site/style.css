@@ -329,6 +329,10 @@ h2 {
   margin-top: 4px;
   color: var(--soft);
 }
+#other {
+  font-size: 15px;
+  color: var(--slate);
+}
 :is(#tabs, #panels) {
   display: flex;
   flex-wrap: wrap;
@@ -605,6 +609,9 @@ pre {
 
 #ask {
   width: 100%;
+}
+#sign-in {
+  margin-top: 10px;
 }
 /* 제목과 안내는 붙이고, 입력칸과 버튼은 한 덩어리로 이어 붙인다. */
 #find {
