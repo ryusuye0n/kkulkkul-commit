@@ -1,4 +1,4 @@
-// 주소의 아이디로 기록을 읽어 농장, 카드, 도감을 그리고, 고른 것을 바로 보여 준다.
+// 로그인하거나 직접 적은 아이디로 기록을 읽어 농장, 카드, 도감을 그리고, 고른 것을 바로 보여 준다.
 import './style.css'
 import { createClock } from '../src/calendar.ts'
 import { drawCard } from '../src/card.ts'
@@ -27,6 +27,7 @@ import type { Visibility } from '../src/visibility.ts'
 import {
   findInstallUrl,
   finishLogin,
+  readLogin,
   SaveError,
   type SaveProblem,
   saveSettings,
@@ -464,8 +465,9 @@ async function waitForProfile(
 // 로그인하러 나갔다 오는 동안 고른 것을 이 탭에만 적어 둔다.
 const PENDING = 'kkulkkul-pending'
 interface Pending {
+  /** 도감을 열려고 로그인하는 중이면 비어 있다. */
   login: string
-  /** 처음 설치하는 중이면 없다. */
+  /** 처음 설치하거나 도감을 열려고 로그인하는 중이면 없다. */
   plan?: Plan
   state?: string
   verifier?: string
@@ -473,6 +475,31 @@ interface Pending {
 
 const keepPending = (extra: Partial<Pending> = {}) =>
   sessionStorage.setItem(PENDING, JSON.stringify({ login: owner, plan, ...extra }))
+
+// 다음에 왔을 때 바로 내 도감을 열려고 마지막으로 연 아이디를 이 브라우저에만 적어 둔다.
+const MINE = 'kkulkkul-login'
+function rememberLogin(login: string) {
+  try {
+    localStorage.setItem(MINE, login)
+  } catch {
+    // 저장을 막은 브라우저에서는 올 때마다 묻는다.
+  }
+}
+
+function rememberedLogin(): string {
+  try {
+    return localStorage.getItem(MINE) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function askAgain() {
+  try {
+    localStorage.removeItem(MINE)
+  } catch {}
+  location.assign(HOME)
+}
 
 function takePending(): Pending | undefined {
   const text = sessionStorage.getItem(PENDING)
@@ -523,6 +550,7 @@ document.addEventListener('click', (event) => {
   if (!button) return
   const { dataset, id } = button
   if (dataset.login !== undefined) void login()
+  else if (dataset.other !== undefined) askAgain()
   else if (dataset.save !== undefined) openSaving()
   else if (dataset.install !== undefined && token) void install(token)
   else if (dataset.close !== undefined) button.closest('dialog')?.close()
@@ -638,6 +666,7 @@ async function open(user: string): Promise<'열림' | '없음' | '실패'> {
     return '실패'
   }
   await show(loaded)
+  rememberLogin(loaded.login)
   void fetchFile(user, 'README.md')
     .then(async (file) => {
       hasMarks = !file.ok || (await file.text()).includes(START)
@@ -659,24 +688,54 @@ async function show(loaded: DexRecord) {
   paint()
 }
 
+/** 아이디를 확인하고 그 사람의 도감을 연다. */
+async function enter(user: string) {
+  $<HTMLInputElement>('user').value = user
+  if (!/^[a-z\d][a-z\d-]{0,38}$/i.test(user)) {
+    showGate('GitHub 아이디를 다시 확인해 주세요.')
+    return '실패'
+  }
+  owner = user
+  $('message').textContent = '불러오고 있어요'
+  return open(user)
+}
+
+$('find').addEventListener('submit', (event) => {
+  event.preventDefault()
+  void enter($<HTMLInputElement>('user').value.trim())
+})
+
+/** 로그인하고 돌아온 사람의 도감을 연다. 저장할 때 다시 로그인하지 않는다. */
+async function enterByLogin(query: URLSearchParams, { state, verifier }: Pending) {
+  const code = query.get('code')
+  try {
+    if (!code || !verifier || query.get('state') !== state) throw new SaveError('로그인')
+    token = await finishLogin(`${HOME}api/login`, code, verifier)
+    await enter(await readLogin(token))
+  } catch {
+    token = undefined
+    showGate('로그인하지 못했어요. 다시 하거나 아이디를 적어 주세요.')
+  }
+}
+
 const GREETERS = pickCrowd(['ghost', 'basic', 'spotted', 'dart'])
 
 async function start() {
   $('marks').textContent = `${START}\n${END}`
+  $('sign-in').hidden = !canLogin
   $('scenery').innerHTML = drawBackdrop(today)
   $('greeters').innerHTML = drawCrowd(GREETERS)
   const query = new URLSearchParams(location.search)
   const isBack = ['code', 'error', 'installation_id'].some((name) => query.has(name))
   const pending = isBack ? takePending() : undefined
   track('visit')
-  const user = pending?.login ?? query.get('user')?.trim() ?? ''
-  // 한 번 쓴 로그인 코드가 주소와 방문 기록에 남지 않게 한다.
-  if (isBack) history.replaceState(null, '', user ? `?user=${encodeURIComponent(user)}` : './')
+  // 남의 프로필에서 돼지를 눌러도 그 사람의 도감을 열지 않게 주소의 아이디는 쓰지 않는다.
+  // 한 번 쓴 로그인 코드도 주소와 방문 기록에 남지 않는다.
+  if (location.search) history.replaceState(null, '', './')
+  if (pending?.login === '') return enterByLogin(query, pending)
+  const user = pending?.login ?? rememberedLogin()
   if (user === '') return showGate('커밋을 먹고 자란 내 돼지들을 만나 보세요.')
-  $<HTMLInputElement>('user').value = user
-  if (!/^[a-z\d][a-z\d-]{0,38}$/i.test(user)) return showGate('GitHub 아이디를 다시 확인해 주세요.')
-  owner = user
-  const opened = await open(user)
+  const opened = await enter(user)
   if (!pending) return
   if (pending.plan) {
     if (opened !== '열림') return
