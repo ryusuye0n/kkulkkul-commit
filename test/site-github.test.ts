@@ -4,10 +4,13 @@ import {
   finishLogin,
   SaveError,
   saveSettings,
+  setUpProfile,
   startLogin,
   waitForRecord,
 } from '../site/github.ts'
+import { END, START } from '../src/readme.ts'
 import { formatRecord } from '../src/record.ts'
+import { WORKFLOW } from '../src/workflow.ts'
 import { dexRecord } from './fixtures.ts'
 
 type Reply = [status: number, body?: unknown]
@@ -133,6 +136,77 @@ describe('설정 저장', () => {
   ])('%s 문제를 알린다: %j', async (name, replies) => {
     answer(...replies)
     await expect(save('가')).rejects.toEqual(problem(name))
+    expect(fetcher).toHaveBeenCalledTimes(replies.length)
+  })
+})
+
+describe('처음 설치', () => {
+  const repo: Reply = [200, { private: false }]
+  const readme = (text: string, extra = {}): Reply => [
+    200,
+    { path: 'README.md', sha: 'r', encoding: 'base64', content: base64(text), ...extra },
+  ]
+  const contents = '/repos/me/me/contents/'
+  const workflow = `${contents}.github/workflows/kkulkkul.yml`
+  const written = () =>
+    fetcher.mock.calls
+      .filter(([, { method }]) => method === 'PUT')
+      .map(([url, { body }]) => {
+        const { content, ...rest } = JSON.parse(String(body))
+        return { path: url.split('/contents/')[1], text: atobText(content), ...rest }
+      })
+  const atobText = (content: string) => Buffer.from(content, 'base64').toString()
+  const message = 'chore: 꿀꿀커밋 설치'
+
+  it('README 맨 아래에 자리를 만든 다음 워크플로를 넣는다', async () => {
+    answer(me, repo, readme('# 안녕\n'), [200], [404], [201])
+    await setUpProfile('token', 'me')
+    expect(calls()).toEqual([
+      'GET /user',
+      'GET /repos/me/me',
+      'GET /repos/me/me/readme',
+      `PUT ${contents}README.md`,
+      `GET ${workflow}`,
+      `PUT ${workflow}`,
+    ])
+    expect(written()).toEqual([
+      { path: 'README.md', text: `# 안녕\n\n${START}\n${END}\n`, message, sha: 'r' },
+      { path: '.github/workflows/kkulkkul.yml', text: WORKFLOW, message },
+    ])
+  })
+
+  it('README가 없으면 새로 만든다', async () => {
+    answer(me, repo, [404], [201], [404], [201])
+    await setUpProfile('token', 'me')
+    expect(written()[0]).toEqual({ path: 'README.md', text: `${START}\n${END}\n`, message })
+  })
+
+  it('이미 있는 자리와 워크플로는 그대로 두고 설정 파일로 실행시킨다', async () => {
+    answer(me, repo, readme(`${START}${END}`), file('name: 내가 고친 것'), [404], [201])
+    await setUpProfile('token', 'me')
+    expect(written()).toEqual([{ path: 'pigs.yml', text: '카드: 켜기\n', message }])
+    fetcher.mockClear()
+    answer(me, repo, readme(`${START}${END}`), file('name: 내가 고친 것'), file('농장: 켜기'))
+    await setUpProfile('token', 'me')
+    expect(written()).toEqual([])
+  })
+
+  it.each<[string, Reply[]]>([
+    ['로그인', [[401]]],
+    ['다른 사람', [[200, { login: 'other' }]]],
+    ['로그인', [me, [401]]],
+    ['레포', [me, [404]]],
+    ['레포', [me, [200, { private: true }]]],
+    ['오류', [me, [500]]],
+    ['오류', [me, repo, [500]]],
+    ['README', [me, repo, readme('', { path: 'readme.md' })]],
+    ['README', [me, repo, readme('', { encoding: 'none' })]],
+    ['설치', [me, repo, [404], [403]]],
+    ['충돌', [me, repo, [404], [409]]],
+    ['설치', [me, repo, readme(START + END), [404], [403]]],
+  ])('%s 문제가 있으면 멈춘다: %j', async (name, replies) => {
+    answer(...replies)
+    await expect(setUpProfile('token', 'me')).rejects.toEqual(problem(name))
     expect(fetcher).toHaveBeenCalledTimes(replies.length)
   })
 })

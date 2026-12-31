@@ -30,6 +30,7 @@ import {
   SaveError,
   type SaveProblem,
   saveSettings,
+  setUpProfile,
   startLogin,
   waitForRecord,
 } from './github.ts'
@@ -69,6 +70,9 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
   return element as T
 }
 
+/** 보고 있는 프로필의 아이디 */
+let owner = ''
+/** 아직 꿀꿀커밋을 달지 않은 프로필이면 없다. */
 let record: DexRecord
 let plan: Plan
 let tab: (typeof TABS)[number] = MET_TAB
@@ -252,12 +256,12 @@ function showSaving({ title, text, actions = '', extra }: SavingStep) {
   $('saving-text').textContent = text
   $('saving-acts').innerHTML = actions
   $('saving-acts').hidden = actions === ''
-  $('manual').hidden = extra !== 'manual'
+  $('manual').hidden = extra !== 'manual' || !record
   // 로그인할 수 없으면 README도 직접 고쳐야 한다.
   $('readme').hidden = extra !== 'readme' && (canLogin || hasMarks)
-  $('leaving').innerHTML = drawCrowd(inFarm())
+  $('leaving').innerHTML = drawCrowd(record ? inFarm() : GREETERS)
   $('leaving').classList.toggle('busy', isSaving || waiting !== undefined)
-  $('yaml').textContent = toYaml(record, plan)
+  if (record) $('yaml').textContent = toYaml(record, plan)
   $('yaml').hidden = true
   const dialog = $<HTMLDialogElement>('saving')
   if (!dialog.open) dialog.showModal()
@@ -265,12 +269,14 @@ function showSaving({ title, text, actions = '', extra }: SavingStep) {
 
 function openSaving() {
   if (isSaving) $<HTMLDialogElement>('saving').showModal()
-  else if (token) void save(token)
+  else if (token) void send(token)
   else if (!canLogin) showManual()
   else {
     showSaving({
-      title: '프로필에 저장할까요?',
-      text: '로그인하면 바로 저장돼요.',
+      title: record ? '프로필에 저장할까요?' : '돼지를 데려올까요?',
+      text: record
+        ? '로그인하면 바로 저장돼요.'
+        : '로그인하면 프로필 맨 아래에 돼지 자리를 만들어요.',
       actions: LOGIN_BUTTON,
       extra: 'manual',
     })
@@ -303,17 +309,17 @@ async function copyAndOpen() {
   }
 }
 
-const SAVE_AGAIN = '<button class="sign" type="button" data-save>다시 저장</button>'
+const SAVE_AGAIN = '<button class="sign" type="button" data-save>다시 해 보기</button>'
 const PROBLEMS: Readonly<Record<SaveProblem, () => SavingStep>> = {
   로그인: () => ({
     title: '로그인이 끝나지 않았어요',
-    text: '다시 로그인하면 이어서 저장할게요.',
+    text: '다시 로그인하면 이어서 할게요.',
     actions: LOGIN_BUTTON,
     extra: 'manual',
   }),
   '다른 사람': () => ({
     title: '내 프로필이 아니에요',
-    text: `${record.login}의 프로필은 본인만 바꿀 수 있어요.`,
+    text: `${owner}의 프로필은 본인만 바꿀 수 있어요.`,
   }),
   설치: () => ({
     title: '한 번만 허락해 주세요',
@@ -321,9 +327,19 @@ const PROBLEMS: Readonly<Record<SaveProblem, () => SavingStep>> = {
     actions: '<button class="sign" type="button" data-install>GitHub에서 허락하기</button>',
     extra: 'manual',
   }),
+  레포: () => ({
+    title: '프로필 레포가 필요해요',
+    text: `이름이 ${owner}인 공개 레포를 만든 다음 이어서 해 주세요.`,
+    actions: `<a class="sign" href="https://github.com/new?name=${escapeHtml(owner)}&visibility=public" target="_blank" rel="noopener">레포 만들기</a><button class="plain" type="button" data-save>만들었어요</button>`,
+  }),
+  README: () => ({
+    title: 'README를 고치지 못했어요',
+    text: '프로필 레포 맨 위에 README.md라는 이름으로 있어야 해요.',
+    actions: SAVE_AGAIN,
+  }),
   충돌: () => ({
     title: '저장하지 못했어요',
-    text: '그사이 설정이 바뀌었어요.',
+    text: '그사이 프로필이 바뀌었어요.',
     actions: SAVE_AGAIN,
     extra: 'manual',
   }),
@@ -360,6 +376,36 @@ function showProblem(error: unknown) {
   const problem = error instanceof SaveError ? error.problem : '오류'
   if (problem === '로그인') token = undefined
   showSaving(PROBLEMS[problem]())
+}
+
+/** 꿀꿀커밋이 없는 프로필이면 설치하고, 있으면 고른 것을 저장한다. */
+const send = (key: string) => (record ? save(key) : setUp(key))
+
+async function setUp(key: string) {
+  isSaving = true
+  showSaving({ title: '자리를 만들고 있어요', text: '잠깐만 기다려 주세요.' })
+  try {
+    await setUpProfile(key, owner)
+    showSaving({ title: '돼지를 부르고 있어요', text: '1분쯤 걸려요. 잠깐만 기다려 주세요.' })
+    const first = await waitForRecord(key, owner, { isDone: () => true })
+    isSaving = false
+    if (!first) {
+      return showSaving({
+        title: '조금 늦어지고 있어요',
+        text: '몇 분 뒤에 이 페이지를 다시 열어 주세요.',
+        actions: `<a class="sign" href="https://github.com/${escapeHtml(owner)}/${escapeHtml(owner)}/actions" target="_blank" rel="noopener">진행 보기</a>`,
+      })
+    }
+    await show(first)
+    showSaving({
+      title: '돼지가 도착했어요!',
+      text: '이제 프로필에 나올 돼지와 배경을 골라 보세요.',
+      actions: '<button class="sign" type="button" data-close>돼지 고르기</button>',
+    })
+  } catch (error) {
+    isSaving = false
+    showProblem(error)
+  }
 }
 
 async function save(key: string) {
@@ -418,13 +464,14 @@ async function waitForProfile(
 const PENDING = 'kkulkkul-pending'
 interface Pending {
   login: string
-  plan: Plan
+  /** 처음 설치하는 중이면 없다. */
+  plan?: Plan
   state?: string
   verifier?: string
 }
 
 const keepPending = (extra: Partial<Pending> = {}) =>
-  sessionStorage.setItem(PENDING, JSON.stringify({ login: record.login, plan, ...extra }))
+  sessionStorage.setItem(PENDING, JSON.stringify({ login: owner, plan, ...extra }))
 
 function takePending(): Pending | undefined {
   const text = sessionStorage.getItem(PENDING)
@@ -433,14 +480,14 @@ function takePending(): Pending | undefined {
 }
 
 async function login() {
-  const { url, state, verifier } = await startLogin(clientId ?? '', record.login, HOME)
+  const { url, state, verifier } = await startLogin(clientId ?? '', owner, HOME)
   keepPending({ state, verifier })
   location.assign(url)
 }
 
 async function install(key: string) {
   try {
-    const url = await findInstallUrl(key, app ?? '', record.login)
+    const url = await findInstallUrl(key, app ?? '', owner)
     keepPending()
     location.assign(url)
   } catch (error) {
@@ -472,9 +519,14 @@ document.addEventListener('click', (event) => {
     return
   }
   const button = target.closest<HTMLElement>('button')
-  if (!button || !record) return
+  if (!button) return
   const { dataset, id } = button
-  if (dataset.toggle) {
+  if (dataset.login !== undefined) void login()
+  else if (dataset.save !== undefined) openSaving()
+  else if (dataset.install !== undefined && token) void install(token)
+  else if (dataset.close !== undefined) button.closest('dialog')?.close()
+  else if (!record) return
+  else if (dataset.toggle) {
     const isInDialog = button.closest('dialog') !== null
     toggle(dataset.toggle)
     if (isInDialog) {
@@ -508,10 +560,6 @@ document.addEventListener('click', (event) => {
     paintYard()
   } else if (dataset.copy) void copy(button, dataset.copy)
   else if (dataset.paste !== undefined) void copyAndOpen()
-  else if (dataset.login !== undefined) void login()
-  else if (dataset.save !== undefined && token) void save(token)
-  else if (dataset.install !== undefined && token) void install(token)
-  else if (dataset.close !== undefined) button.closest('dialog')?.close()
   else if (id === 'auto') {
     plan = pickAutomatically(record, plan)
     paint()
@@ -540,9 +588,10 @@ big.addEventListener('pointerleave', () => {
   big.style.transform = ''
 })
 
-function showGate(message: string) {
+function showGate(message: string, canBring = false) {
   $('message').textContent = message
-  $('ask').hidden = false
+  $('ask').hidden = canBring
+  $('bring').hidden = !canBring
 }
 
 const fetchFile = (user: string, path: string) =>
@@ -559,28 +608,45 @@ async function loadFonts({ card, login }: DexRecord) {
   ).catch(() => {})
 }
 
-async function open(user: string): Promise<boolean> {
+/** 도감을 열었는지, 아직 꿀꿀커밋이 없는지, 읽지 못했는지 */
+async function open(user: string): Promise<'열림' | '없음' | '실패'> {
   let response: Response
   try {
     response = await fetchFile(user, `kkulkkul/${RECORD_FILE}`)
   } catch {
     showGate('기록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')
-    return false
+    return '실패'
   }
   if (response.status === 404) {
-    showGate(`${user}의 돼지 기록이 없어요. 프로필에 꿀꿀커밋을 먼저 달아야 해요.`)
-    return false
+    showGate(
+      canLogin
+        ? `${user}의 프로필에는 아직 돼지가 없어요.`
+        : `${user}의 돼지 기록이 없어요. 프로필에 꿀꿀커밋을 먼저 달아야 해요.`,
+      canLogin,
+    )
+    return '없음'
   }
+  let loaded: DexRecord
   try {
     if (!response.ok) throw new Error(String(response.status))
-    const loaded = parseRecord(await response.text())
+    loaded = parseRecord(await response.text())
     // 남의 기록을 다른 사람의 도감처럼 보여 주지 않는다.
     if (loaded.login.toLowerCase() !== user.toLowerCase()) throw new Error('다른 사람의 기록')
-    record = loaded
   } catch {
     showGate(`${user}의 돼지 기록을 읽지 못했어요. 잠시 뒤 다시 해 주세요.`)
-    return false
+    return '실패'
   }
+  await show(loaded)
+  void fetchFile(user, 'README.md')
+    .then(async (file) => {
+      hasMarks = !file.ok || (await file.text()).includes(START)
+    })
+    .catch(() => {})
+  return '열림'
+}
+
+async function show(loaded: DexRecord) {
+  record = loaded
   plan = startPlan(record)
   await loadFonts(record)
   document.title = `${record.login}의 돼지 도감`
@@ -590,18 +656,14 @@ async function open(user: string): Promise<boolean> {
   $('ranch').hidden = false
   track('open')
   paint()
-  void fetchFile(user, 'README.md')
-    .then(async (file) => {
-      hasMarks = !file.ok || (await file.text()).includes(START)
-    })
-    .catch(() => {})
-  return true
 }
+
+const GREETERS = pickCrowd(['ghost', 'basic', 'spotted', 'dart'])
 
 async function start() {
   $('marks').textContent = `${START}\n${END}`
   $('scenery').innerHTML = drawBackdrop(today)
-  $('greeters').innerHTML = drawCrowd(pickCrowd(['ghost', 'basic', 'spotted', 'dart']))
+  $('greeters').innerHTML = drawCrowd(GREETERS)
   const query = new URLSearchParams(location.search)
   const isBack = ['code', 'error', 'installation_id'].some((name) => query.has(name))
   const pending = isBack ? takePending() : undefined
@@ -612,10 +674,14 @@ async function start() {
   if (user === '') return showGate('커밋을 먹고 자란 내 돼지들을 만나 보세요.')
   $<HTMLInputElement>('user').value = user
   if (!/^[a-z\d][a-z\d-]{0,38}$/i.test(user)) return showGate('GitHub 아이디를 다시 확인해 주세요.')
-  if (!(await open(user)) || !pending) return
-
-  plan = pending.plan
-  paint()
+  owner = user
+  const opened = await open(user)
+  if (!pending) return
+  if (pending.plan) {
+    if (opened !== '열림') return
+    plan = pending.plan
+    paint()
+  } else if (opened !== '없음') return
   openSavingAgain(query, pending)
 }
 
@@ -632,7 +698,7 @@ async function openSavingAgain(query: URLSearchParams, { state, verifier }: Pend
   } catch (error) {
     return showProblem(error)
   }
-  await save(token)
+  await send(token)
 }
 
 void start()

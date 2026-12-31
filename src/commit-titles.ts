@@ -3,3 +3,5 @@
 export const AUTO_COMMIT_TITLE = 'chore: 꿀꿀커밋 업데이트'
 /** 사이트에서 설정을 저장한 커밋 */
 export const SETTINGS_COMMIT_TITLE = 'chore: 꿀꿀커밋 설정 변경'
+/** 사이트에서 처음 설치한 커밋 */
+export const SETUP_COMMIT_TITLE = 'chore: 꿀꿀커밋 설치'

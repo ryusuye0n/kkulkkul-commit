@@ -7,6 +7,14 @@ export const END = '<!-- kkulkkul:end -->'
 
 const ALTS = { farm: '꿀꿀커밋 돼지 농장', card: '꿀꿀커밋 능력치 카드' } as const
 
+/** 표시가 없으면 맨 아래에 넣는다. 하나라도 있으면 직접 정한 자리로 보고 그대로 둔다. */
+export function addMarks(readme: string): string {
+  if (readme.includes(START) || readme.includes(END)) return readme
+  const newline = readme.includes('\r\n') ? '\r\n' : '\n'
+  const before = readme.trim() === '' ? '' : readme.trimEnd() + newline + newline
+  return `${before}${START}${newline}${END}${newline}`
+}
+
 /** 표시가 없거나 짝이 안 맞으면 아무것도 고치지 않는다. */
 export function fillReadme(
   readme: string,

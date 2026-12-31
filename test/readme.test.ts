@@ -1,10 +1,35 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { END, fillReadme, START } from '../src/readme.ts'
+import { addMarks, END, fillReadme, START } from '../src/readme.ts'
+import { WORKFLOW } from '../src/workflow.ts'
 
 const both = { card: true, farm: true }
 const link = 'https://kkulkkul-commit.vercel.app/?user=me'
 const farm = `<p align="center"><a href="${link}"><img src="kkulkkul/farm.svg" width="100%" alt="꿀꿀커밋 돼지 농장"></a></p>`
 const card = `<p align="center"><a href="${link}"><img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드"></a></p>`
+
+describe('돼지 자리 만들기', () => {
+  it.each([
+    ['', `${START}\n${END}\n`],
+    [' \n', `${START}\n${END}\n`],
+    ['# 안녕\n\n\n', `# 안녕\n\n${START}\n${END}\n`],
+    ['# 안녕\r\n끝', `# 안녕\r\n끝\r\n\r\n${START}\r\n${END}\r\n`],
+  ])('%j의 맨 아래에 넣는다', (readme, expected) => {
+    expect(addMarks(readme)).toBe(expected)
+  })
+
+  it.each([`${START}\n${END} 끝`, `${START} 끝이 없음`, `시작이 없음 ${END}`])(
+    '%j에는 이미 있어서 그대로 둔다',
+    (readme) => {
+      expect(addMarks(readme)).toBe(readme)
+    },
+  )
+})
+
+it('README에 적힌 워크플로는 사이트가 넣는 것과 같다', () => {
+  const readme = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n')
+  expect(readme).toContain(`\`\`\`yaml\n${WORKFLOW}\`\`\``)
+})
 
 describe('README 고치기', () => {
   it('표시 사이만 바꾸고 나머지는 그대로 둔다', () => {
