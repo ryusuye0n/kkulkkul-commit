@@ -69,8 +69,16 @@ test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴�
     rest: '비워두기',
     pigs: ['유령 돼지', '선비 돼지', 'Dart 돼지'],
   })
-  await page.getByText('직접 붙여넣기').click()
-  await page.locator('[data-copy=yaml]').click()
+  await page.getByText('직접 저장하기').click()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'GitHub' }))
+  const opened = page.context().waitForEvent('page')
+  await page.getByRole('button', { name: '복사하고 열기' }).click()
+  await expect(await opened).toHaveURL('https://github.com/me/me/edit/HEAD/pigs.yml')
+  await page.bringToFront()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  // Windows는 클립보드의 줄바꿈을 바꾼다.
+  expect(copied.replaceAll('\r\n', '\n')).toBe(await page.locator('#yaml').textContent())
   // 여러 번 골라도 한 번만 세고, 무엇을 골랐는지는 보내지 않는다.
   await expect.poll(() => events).toEqual(['visit', 'open', 'try', 'copy'])
   expect(problems).toEqual([])
@@ -169,14 +177,15 @@ test('로그인하고 돌아오면 고른 것이 바로 저장되고 반영될 �
   const { problems, events } = await visit(page)
   await page.getByRole('switch', { name: '농장' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
-  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
-  await expect(page.locator('#saving-text')).toHaveText(
-    '저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.',
-  )
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
+  await expect(page.locator('#manual')).toBeHidden()
   await expect(page).toHaveURL(`${SITE}?user=me`)
   expect(stored.text).toBe(formatSettings({ ...dexRecord().settings, farm: '끄기' }))
   expect(new Set(stored.tokens)).toEqual(new Set(['Bearer secret']))
-  await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
+  await expect(page.locator('#saving-title')).toHaveText('프로필이 바뀌었어요!', {
+    timeout: 15_000,
+  })
   await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
   await expect(page.locator('#farm')).toHaveClass('off')
   // 토큰은 브라우저에 남기지 않는다.
@@ -196,8 +205,8 @@ test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되
   await visit(page)
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
-  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
-  await expect(page.locator('#saving-text')).toContainText('저장했어요')
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
   expect(stored.text).toBe(`${current}배경: 겨울\n`)
   await page.locator('#saving [data-close]').click()
   await page.getByRole('button', { name: '봄' }).click()
@@ -206,7 +215,9 @@ test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되
   await expect
     .poll(() => parseSettings(stored.text ?? ''))
     .toEqual({ name: '방금 바꾼 이름', farm: '켜기', card: '끄기', background: '봄' })
-  await expect(page.locator('#saving-text')).toHaveText('프로필에 반영됐어요.', { timeout: 15_000 })
+  await expect(page.locator('#saving-title')).toHaveText('프로필이 바뀌었어요!', {
+    timeout: 15_000,
+  })
   await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
 })
 
@@ -221,7 +232,7 @@ test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page
   await visit(page)
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
-  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
   await expect(page.getByRole('button', { name: 'GitHub에서 허락하기' })).toBeVisible()
 
   await page.goto(`${SITE}?code=stolen&state=wrong`)
@@ -233,7 +244,7 @@ test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로
   await visit(page)
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
-  await page.getByRole('button', { name: 'GitHub으로 로그인하고 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
   await page.route('https://github.com/apps/**', (route) => route.fulfill({ body: '설치' }))
   await page.getByRole('button', { name: 'GitHub에서 허락하기' }).click()
   await expect(page).toHaveURL(
@@ -241,10 +252,54 @@ test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로
   )
 })
 
-test('README에 표시가 없으면 넣을 두 줄을 보여 준다', async ({ page }) => {
-  await visit(page, { readme: '# 안녕' })
+test('복사가 막힌 브라우저에서는 설정을 직접 복사하게 보여 준다', async ({ page }) => {
+  await visit(page)
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('막힘'))
+  })
   await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByText('직접 저장하기').click()
+  await page.getByRole('button', { name: '복사하고 열기' }).click()
+  await expect(page.locator('#yaml')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'pigs.yml 열기' })).toHaveAttribute(
+    'href',
+    'https://github.com/me/me/edit/HEAD/pigs.yml',
+  )
+})
+
+test('README에 표시가 없으면 저장한 뒤 넣을 두 줄을 보여 준다', async ({ page }) => {
+  await fakeGitHub(page)
+  await visit(page, { readme: '# 안녕' })
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#marks')).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('#marks')).toHaveText(`${START}\n${END}`)
+  await expect(page.locator('#saving-title')).toHaveText('하나만 더 하면 돼요')
+})
+
+test('카드와 농장을 둘 다 끄면 프로필에 안 보인다고 알려 준다', async ({ page }) => {
+  await fakeGitHub(page)
+  await visit(page)
+  await page.getByRole('switch', { name: '농장' }).click()
+  await page.getByRole('switch', { name: '카드' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#saving-text')).toContainText('돼지는 안 보여요', {
+    timeout: 15_000,
+  })
+})
+
+test('기다리다 창을 닫으면 다시 띄우지 않고 짧게 알려 준다', async ({ page }) => {
+  await fakeGitHub(page)
+  await visit(page)
+  await page.getByRole('button', { name: '겨울' }).click()
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  await page.getByRole('button', { name: 'GitHub 로그인' }).click()
+  await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
+  await page.getByRole('button', { name: '닫기' }).click()
+  await expect(page.locator('#toast')).toHaveText('프로필이 바뀌었어요!', { timeout: 15_000 })
+  await expect(page.locator('#saving')).toBeHidden()
 })
 
 for (const width of [320, 360, 768, 1440]) {

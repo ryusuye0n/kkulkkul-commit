@@ -76,6 +76,8 @@ let isSaving = false
 let waiting: AbortController | undefined
 /** 저장했지만 아직 기록에 없는 설정 */
 let saved: Settings | undefined
+/** README에 카드와 농장이 들어갈 자리가 있는지 */
+let hasMarks = true
 
 const isMet = ({ metOn }: FarmPig) => metOn !== null
 const entryOf = (slug: string) => record.farm.find(({ pig }) => pig.slug === slug) as FarmPig
@@ -200,60 +202,141 @@ function openPig(slug: string) {
   if (!dialog.open) dialog.showModal()
 }
 
-const LOGIN_BUTTON = `<button class="sign github" type="button" data-login>${GITHUB_MARK}GitHub으로 로그인하고 저장</button>`
+const LOGIN_BUTTON = `<button class="sign github" type="button" data-login>${GITHUB_MARK}GitHub 로그인</button>`
 const PROFILE_LINK = () =>
   `<a class="sign" href="https://github.com/${escapeHtml(record.login)}" target="_blank" rel="noopener">프로필 보기</a>`
 
-function showSaving(text: string, actions = '') {
+interface SavingStep {
+  title: string
+  text: string
+  actions?: string
+  /** 이 단계에서 직접 해야 하거나 대신 할 수 있는 일 */
+  extra?: 'manual' | 'readme'
+}
+
+function showSaving({ title, text, actions = '', extra }: SavingStep) {
+  $('saving-title').textContent = title
   $('saving-text').textContent = text
   $('saving-acts').innerHTML = actions
+  $('saving-acts').hidden = actions === ''
+  $('manual').hidden = extra !== 'manual'
+  // 로그인할 수 없으면 README도 직접 고쳐야 한다.
+  $('readme').hidden = extra !== 'readme' && (canLogin || hasMarks)
   $('leaving').innerHTML = drawCrowd(inFarm())
   $('leaving').classList.toggle('busy', isSaving || waiting !== undefined)
   $('yaml').textContent = toYaml(record, plan)
+  $('yaml').hidden = true
   const dialog = $<HTMLDialogElement>('saving')
   if (!dialog.open) dialog.showModal()
 }
 
 function openSaving() {
-  $<HTMLAnchorElement>('edit').href =
-    `https://github.com/${record.login}/${record.login}/edit/HEAD/pigs.yml`
-  $<HTMLDetailsElement>('manual').open = !canLogin
   if (isSaving) $<HTMLDialogElement>('saving').showModal()
   else if (token) void save(token)
-  else if (canLogin) showSaving('GitHub으로 로그인하면 바로 저장돼요.', LOGIN_BUTTON)
-  else showSaving('설정을 복사해서 GitHub에 저장해요.')
+  else if (!canLogin) showManual()
+  else {
+    showSaving({
+      title: '프로필에 저장할까요?',
+      text: '로그인하면 바로 저장돼요.',
+      actions: LOGIN_BUTTON,
+      extra: 'manual',
+    })
+  }
 }
 
-const PROBLEMS: Readonly<Record<SaveProblem, () => [text: string, actions?: string]>> = {
-  로그인: () => ['로그인이 끝나지 않았어요. 다시 로그인해 주세요.', LOGIN_BUTTON],
-  '다른 사람': () => [`${record.login}의 프로필은 본인만 바꿀 수 있어요.`],
-  설치: () => [
-    '프로필 레포에 저장할 수 있게 허락해 주세요. 처음 한 번만 하면 돼요.',
-    '<button class="sign" type="button" data-install>GitHub에서 허락하기</button>',
-  ],
-  충돌: () => [
-    'pigs.yml이 방금 바뀌어서 저장하지 못했어요. 다시 저장해 주세요.',
-    '<button class="sign" type="button" data-save>다시 저장</button>',
-  ],
-  오류: () => [
-    'GitHub에 연결하지 못했어요. 잠시 뒤 다시 저장해 주세요.',
-    '<button class="sign" type="button" data-save>다시 저장</button>',
-  ],
+const showManual = () =>
+  showSaving({
+    title: '직접 저장하기',
+    text: '열리는 pigs.yml을 비우고 붙여넣으면 돼요.',
+    actions: '<button class="sign" type="button" data-paste>복사하고 열기</button>',
+  })
+
+async function copyAndOpen() {
+  track('copy')
+  const { login } = record
+  const url = `https://github.com/${login}/${login}/edit/HEAD/pigs.yml`
+  try {
+    await navigator.clipboard.writeText($('yaml').textContent ?? '')
+    window.open(url, '_blank', 'noopener')
+  } catch {
+    // 복사가 막힌 브라우저에서는 직접 복사할 수 있게 글을 보여 준다.
+    showSaving({
+      title: '직접 저장하기',
+      text: '아래 설정을 복사해서 pigs.yml에 붙여넣어요.',
+      actions: `<a class="sign" href="${escapeHtml(url)}" target="_blank" rel="noopener">pigs.yml 열기</a>`,
+    })
+    $('yaml').hidden = false
+    getSelection()?.selectAllChildren($('yaml'))
+  }
+}
+
+const SAVE_AGAIN = '<button class="sign" type="button" data-save>다시 저장</button>'
+const PROBLEMS: Readonly<Record<SaveProblem, () => SavingStep>> = {
+  로그인: () => ({
+    title: '로그인이 끝나지 않았어요',
+    text: '다시 로그인하면 이어서 저장할게요.',
+    actions: LOGIN_BUTTON,
+    extra: 'manual',
+  }),
+  '다른 사람': () => ({
+    title: '내 프로필이 아니에요',
+    text: `${record.login}의 프로필은 본인만 바꿀 수 있어요.`,
+  }),
+  설치: () => ({
+    title: '한 번만 허락해 주세요',
+    text: '다음부터는 바로 저장돼요.',
+    actions: '<button class="sign" type="button" data-install>GitHub에서 허락하기</button>',
+    extra: 'manual',
+  }),
+  충돌: () => ({
+    title: '저장하지 못했어요',
+    text: '그사이 설정이 바뀌었어요.',
+    actions: SAVE_AGAIN,
+    extra: 'manual',
+  }),
+  오류: () => ({
+    title: '저장하지 못했어요',
+    text: 'GitHub에 연결하지 못했어요.',
+    actions: SAVE_AGAIN,
+    extra: 'manual',
+  }),
+}
+
+/** 저장이 끝났을 때 프로필에서 무엇이 보이는지 알려 준다. */
+function showSaved({ card, farm }: Visibility, isUpdated: boolean) {
+  if (!hasMarks) {
+    return showSaving({
+      title: '하나만 더 하면 돼요',
+      text: 'README.md에 이 두 줄을 넣으면 돼지가 나와요.',
+      extra: 'readme',
+    })
+  }
+  const isHidden = !card && !farm
+  const title = isUpdated && !isHidden ? '프로필이 바뀌었어요!' : '저장했어요'
+  // 닫아 둔 창을 다시 띄우지 않는다.
+  if (!$<HTMLDialogElement>('saving').open) return say(title)
+  const seen = isUpdated ? '돼지들이 프로필에 도착했어요.' : '프로필은 몇 시간 안에 바뀌어요.'
+  showSaving({
+    title,
+    text: isHidden ? '카드와 농장이 꺼져 있어서 돼지는 안 보여요.' : seen,
+    actions: PROFILE_LINK(),
+  })
 }
 
 function showProblem(error: unknown) {
   const problem = error instanceof SaveError ? error.problem : '오류'
   if (problem === '로그인') token = undefined
-  showSaving(...PROBLEMS[problem]())
+  showSaving(PROBLEMS[problem]())
 }
 
 async function save(key: string) {
   isSaving = true
   waiting?.abort()
   waiting = undefined
-  showSaving('저장하고 있어요.')
+  showSaving({ title: '저장하고 있어요', text: '잠깐만 기다려 주세요.' })
   const before = saved ?? toSettings(record, startPlan(record))
   const after = toSettings(record, plan)
+  const { visible } = plan
   try {
     const settings = await saveSettings(key, record.login, (latest) =>
       mergeSettings(latest, before, after),
@@ -261,17 +344,25 @@ async function save(key: string) {
     saved = after
     track('save')
     isSaving = false
-    await waitForProfile(key, settings, after)
+    await waitForProfile(key, settings, after, visible)
   } catch (error) {
     isSaving = false
     showProblem(error)
   }
 }
 
-async function waitForProfile(key: string, settings: Settings, after: Settings) {
+async function waitForProfile(
+  key: string,
+  settings: Settings,
+  after: Settings,
+  visible: Visibility,
+) {
   const turn = new AbortController()
   waiting = turn
-  showSaving('저장했어요. 프로필을 새로 그리는 데 1분쯤 걸려요.')
+  showSaving({
+    title: '프로필로 가는 중이에요',
+    text: '1분쯤 걸려요. 창은 닫아도 돼요.',
+  })
   const text = formatSettings(clipSettings(settings))
   const updated = await waitForRecord(key, record.login, {
     isDone: (next) => formatSettings(next.settings) === text,
@@ -280,16 +371,14 @@ async function waitForProfile(key: string, settings: Settings, after: Settings) 
   // 기다리는 동안 새로 저장했으면 그쪽에서 알린다.
   if (turn.signal.aborted) return
   waiting = undefined
-  if (!updated) {
-    return showSaving('저장했어요. 프로필은 다음 자동 실행 때 바뀌어요.', PROFILE_LINK())
-  }
+  if (!updated) return showSaved(visible, false)
   // 기다리는 동안 더 고른 것이 있으면 그대로 둔다.
   const isSame = toYaml(record, plan) === formatSettings(after)
   record = updated
   saved = undefined
   if (isSame) plan = startPlan(updated)
   paint()
-  showSaving('프로필에 반영됐어요.', PROFILE_LINK())
+  showSaved(visible, true)
 }
 
 // 로그인하러 나갔다 오는 동안 고른 것을 이 탭에만 적어 둔다.
@@ -327,7 +416,6 @@ async function install(key: string) {
 }
 
 async function copy(button: HTMLElement, source: string) {
-  if (source === 'yaml') track('copy')
   const label = button.textContent
   try {
     await navigator.clipboard.writeText($(source).textContent ?? '')
@@ -381,6 +469,7 @@ document.addEventListener('click', (event) => {
     paintFarm()
     paintYard()
   } else if (dataset.copy) void copy(button, dataset.copy)
+  else if (dataset.paste !== undefined) void copyAndOpen()
   else if (dataset.login !== undefined) void login()
   else if (dataset.save !== undefined && token) void save(token)
   else if (dataset.install !== undefined && token) void install(token)
@@ -389,6 +478,7 @@ document.addEventListener('click', (event) => {
     plan = pickAutomatically(record, plan)
     paint()
   } else if (id === 'save') openSaving()
+  else if (id === 'manual') showManual()
 })
 
 const big = $('big')
@@ -456,7 +546,7 @@ async function open(user: string): Promise<boolean> {
   paint()
   void fetchFile(user, 'README.md')
     .then(async (file) => {
-      $('readme').hidden = !file.ok || (await file.text()).includes(START)
+      hasMarks = !file.ok || (await file.text()).includes(START)
     })
     .catch(() => {})
   return true
@@ -490,7 +580,7 @@ async function openSavingAgain(query: URLSearchParams, { state, verifier }: Pend
   if (!code || !verifier || query.get('state') !== state) {
     return showProblem(new SaveError('로그인'))
   }
-  showSaving('로그인하고 있어요.')
+  showSaving({ title: '로그인하고 있어요', text: '잠깐만 기다려 주세요.' })
   try {
     token = await finishLogin(`${HOME}api/login`, code, verifier)
   } catch (error) {

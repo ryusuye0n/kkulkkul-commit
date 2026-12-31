@@ -76,24 +76,18 @@
       <div class="board">
         <div class="crowd" id="leaving" aria-hidden="true"></div>
         <div class="notice">
-        <h2 id="saving-title">프로필에 저장</h2>
-        <p id="saving-text" role="status"></p>
-        <div class="row" id="saving-acts"></div>
-        <div id="readme" hidden>
-          <p>프로필 README.md에서 카드와 농장이 나올 자리에 이 두 줄을 한 번만 넣어 주세요.</p>
-          <pre id="marks"></pre>
-          <button class="plain" type="button" data-copy="marks">두 줄 복사</button>
-        </div>
-        <details id="manual">
-          <summary>직접 붙여넣기</summary>
-          <p>아래 설정을 복사해서 프로필 레포의 pigs.yml에 전부 지우고 붙여넣어요.</p>
-          <pre id="yaml"></pre>
-          <div class="row">
-            <button class="plain" type="button" data-copy="yaml">설정 복사</button>
-            <a class="plain" id="edit" href="https://github.com" target="_blank" rel="noopener">GitHub에서 pigs.yml 열기</a>
+          <button class="shut" type="button" data-close aria-label="닫기"></button>
+          <div role="status">
+            <h2 id="saving-title" tabindex="-1" autofocus>프로필에 저장</h2>
+            <p id="saving-text"></p>
           </div>
-        </details>
-        <button class="plain" type="button" data-close>닫기</button>
+          <div id="readme" hidden>
+            <pre id="marks"></pre>
+            <button class="sign" type="button" data-copy="marks">두 줄 복사</button>
+          </div>
+          <pre id="yaml" hidden></pre>
+          <div class="row" id="saving-acts"></div>
+          <button class="plain" id="manual" type="button">직접 저장하기</button>
         </div>
       </div>
     </dialog>
