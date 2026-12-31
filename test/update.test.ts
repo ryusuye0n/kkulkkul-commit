@@ -113,8 +113,8 @@ describe('프로필 새로 그리기', () => {
     await writeFile(join(folder, 'README.md'), readme)
     const warn = vi.fn()
     await update({}, warn)
-    const site = 'https://kkulkkul-commit.vercel.app/?user=me'
-    expect(await read('kkulkkul/DEX.md')).toBe(`[me의 돼지 도감 보기](${site})\n`)
+    const site = 'https://kkulkkul-commit.vercel.app/'
+    expect(await read('kkulkkul/DEX.md')).toBe(`[돼지 도감 사이트 열기](${site})\n`)
     expect(await read('README.md')).toBe(readme)
     expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(site))
   })

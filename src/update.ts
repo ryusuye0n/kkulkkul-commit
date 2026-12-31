@@ -117,8 +117,8 @@ export async function updateProfile(options: UpdateOptions): Promise<string[]> {
   const stale = [...OLD_FILES]
   // README에 예전 도감 링크가 남아 있으면 지우지 않고 사이트로 안내한다.
   if (filled?.includes(`${OUTPUT_FOLDER}/${OLD_DEX}`)) {
-    files.set(OLD_DEX, `[${login}의 돼지 도감 보기](${SITE_URL}?user=${login})`)
-    warn(`도감이 사이트로 옮겨 갔다. README의 링크를 ${SITE_URL}?user=${login}으로 바꾼다`)
+    files.set(OLD_DEX, `[돼지 도감 사이트 열기](${SITE_URL})`)
+    warn(`도감이 사이트로 옮겨 갔다. README의 링크를 ${SITE_URL}로 바꾼다`)
   } else stale.push(OLD_DEX)
   for (const [name, isVisible] of Object.entries(visible)) {
     const file = `${name}.svg`
