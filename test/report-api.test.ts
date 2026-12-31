@@ -21,7 +21,7 @@ beforeEach(() => {
   login.mockImplementation(() => Response.json({ access_token: 'mine' }))
   user.mockImplementation(() => Response.json({ id: OWNER, login: 'me' }))
   redis.mockImplementation(([, ...people]) => {
-    const counts = people.map((_, index) => (index === 149 ? null : String(index * 10)))
+    const counts = people.map((_, index) => (index === 179 ? null : String(index * 10)))
     return Response.json([{ result: counts }, ...people.map((_, result) => ({ result }))])
   })
 })
@@ -55,13 +55,14 @@ describe('이용 통계 보기', () => {
       visit: { people: 0, count: 0 },
       open: { people: 1, count: 10 },
       try: { people: 2, count: 20 },
-      save: { people: 3, count: 30 },
-      copy: { people: 4, count: 40 },
+      install: { people: 3, count: 30 },
+      save: { people: 4, count: 40 },
+      copy: { people: 5, count: 50 },
     })
     expect(days[29]).toMatchObject({
       day: '2026-12-01',
-      visit: { people: 145, count: 1450 },
-      copy: { people: 149, count: 0 },
+      visit: { people: 174, count: 1740 },
+      copy: { people: 179, count: 0 },
     })
     const [counts, first] = redis.mock.lastCall?.[0] ?? []
     expect(counts?.slice(0, 3)).toEqual([
