@@ -123,7 +123,18 @@ function readAbility(value: unknown): Ability {
   }
 }
 
-const SETTING_NAMES = ['pig', 'name', 'intro', 'card', 'farm', 'background', 'max', 'rest'] as const
+const SETTING_NAMES = [
+  'pig',
+  'name',
+  'intro',
+  'card',
+  'farm',
+  'background',
+  'width',
+  'height',
+  'max',
+  'rest',
+] as const
 
 function readSettings(value: unknown): Settings {
   const source = readObject(value, '설정')

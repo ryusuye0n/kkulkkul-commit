@@ -25,6 +25,12 @@ describe('README 고치기', () => {
     expect(fillReadme(readme, 'me', { card: false, farm: false })).toBe(`${START}\n${END}`)
   })
 
+  it('농장의 너비를 정하면 그 크기로 넣는다', () => {
+    expect(fillReadme(`${START}${END}`, 'me', both, '600')).toBe(
+      `${START}\n\n${farm.replace('100%', '600')}\n\n${card}\n\n${END}`,
+    )
+  })
+
   it('두 번 고쳐도 같고, 줄바꿈 방식을 지킨다', () => {
     const once = fillReadme(`가\r\n${START}${END}\r\n`, 'me', both)
     expect(once.replaceAll('\r\n', '')).not.toContain('\n')

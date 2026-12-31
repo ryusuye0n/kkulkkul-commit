@@ -40,10 +40,33 @@ describe('사이트에서 고르기', () => {
       lead: 'dart',
       pigs: ['basic', 'scholar', 'dart'],
       background: '가을',
+      space: { width: 800, height: 200 },
       choice: 'kept',
     })
     expect(isChanged(record, plan)).toBe(false)
     expect(isChanged(record, { ...plan, background: '봄' })).toBe(true)
+  })
+
+  it('배경이 없음일 때만 돌아다닐 공간을 적고, 아니면 적힌 그대로 둔다', () => {
+    const record = dexRecord({ settings: { width: '500' } })
+    const plan = startPlan(record)
+    expect(plan.space).toEqual({ width: 500, height: 200 })
+    const space = { width: 600, height: 300 }
+    expect(toSettings(record, { ...plan, space })).toMatchObject({ width: '500' })
+    expect(isChanged(record, { ...plan, space })).toBe(false)
+    const bare = { ...plan, background: '없음' as const, space }
+    expect(toSettings(record, bare)).toMatchObject({
+      background: '없음',
+      width: '600',
+      height: '300',
+    })
+    const before = toSettings(record, plan)
+    expect(mergeSettings({ intro: '안녕' }, before, toSettings(record, bare))).toMatchObject({
+      intro: '안녕',
+      background: '없음',
+      width: '600',
+      height: '300',
+    })
   })
 
   it('돼지를 넣고 빼지만, 한 마리는 남고 열 마리를 넘지 않는다', () => {

@@ -2,7 +2,14 @@
 import type { FarmPig } from './farm.ts'
 import { FARM_HEIGHT, FARM_WIDTH, layOut, PIG_WIDTH, type Slot } from './farm-layout.ts'
 import { drawFalling, SLEEP_STYLE, walkStyle } from './farm-motion.ts'
-import { drawFarmScenery, farmColors, type Season } from './farm-scenery.ts'
+import { planRoam, ROAM_STYLE, type Roamer, roamStyle, type Space, UNIT } from './farm-roam.ts'
+import {
+  type Background,
+  drawFarmScenery,
+  farmColors,
+  NO_SCENERY,
+  type Season,
+} from './farm-scenery.ts'
 import { textToSvg } from './glyphs.ts'
 import type { Pig } from './pigs.ts'
 import { poseOf } from './pose.ts'
@@ -54,10 +61,11 @@ function drawEntry(
   { pig, state }: FarmPig,
   slot: Slot,
   index: number,
-  season: Season,
+  background: Background,
+  roamer?: Roamer,
 ): { style: string; body: string } {
   const { shown, lying, drop } = poseOf(pig, state)
-  const { shadow, sleep } = farmColors(season)
+  const { shadow, sleep } = farmColors(background)
   const isLeft = slot.facing === 'left'
   // 햄은 접시에 담겨 있어서 걷지 못한다.
   const walks = state === '산책' && shown.body !== 'ham'
@@ -77,7 +85,11 @@ function drawEntry(
         ? BUBBLE
         : ''
   return {
-    style: walks ? walkStyle(slot, index, patch !== '') : '',
+    style: walks
+      ? roamer
+        ? roamStyle(roamer, index, patch !== '')
+        : walkStyle(slot, index, patch !== '')
+      : '',
     body: [
       `<g transform="translate(${slot.x} ${slot.y}) scale(${slot.scale})"><g class="move${index}">`,
       `<path fill="${shadow}" d="M36 168h16v-8h128v8h16v16h-16v8h-128v-8h-16z"/>`,
@@ -89,19 +101,43 @@ function drawEntry(
   }
 }
 
+const joinTitle = (farm: readonly FarmPig[]) =>
+  `돼지 농장 · ${farm.map(({ pig, state }) => `${pig.name}(${state})`).join(', ')}`
+
+const STILL = '@media(prefers-reduced-motion:reduce){*{animation:none!important}}'
+
 export function drawFarm(farm: readonly FarmPig[], season: Season): string {
   const slots = layOut(farm.length)
   const pigs = farm.map((entry, index) => drawEntry(entry, slots[index] as Slot, index, season))
   const falling = drawFalling(season)
-  const names = farm.map(({ pig, state }) => `${pig.name}(${state})`).join(', ')
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${FARM_WIDTH}" height="${FARM_HEIGHT}" viewBox="0 0 ${FARM_WIDTH} ${FARM_HEIGHT}" role="img">`,
-    `<title>${season} 돼지 농장 · ${names}</title>`,
-    `<style>${pigs.map(({ style }) => style).join('')}${SLEEP_STYLE}${falling.style}`,
-    '@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>',
+    `<title>${season} ${joinTitle(farm)}</title>`,
+    `<style>${pigs.map(({ style }) => style).join('')}${SLEEP_STYLE}${falling.style}${STILL}</style>`,
     '<g shape-rendering="crispEdges">',
     `<g transform="scale(${CELL})">${drawFarmScenery(season)}</g></g>${SIGN}`,
     `<g shape-rendering="crispEdges">${pigs.map(({ body }) => body).join('')}${falling.body}</g>`,
+    '</svg>',
+  ].join('')
+}
+
+/** 풍경 없이 돼지만. 배경이 투명해서 GitHub의 밝은 화면과 어두운 화면에 모두 어울린다. */
+export function drawPigsOnly(farm: readonly FarmPig[], space: Space): string {
+  const roamers = planRoam(
+    farm.map(({ pig }) => pig.slug),
+    space,
+  )
+  const pigs = farm.map((entry, index) => {
+    const roamer = roamers[index] as Roamer
+    return { ...drawEntry(entry, roamer.slot, index, NO_SCENERY, roamer), y: roamer.slot.y }
+  })
+  // 아래에 있는 돼지가 앞에 보이도록 나중에 그린다.
+  const bodies = pigs.toSorted((a, b) => a.y - b.y).map(({ body }) => body)
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${space.width}" height="${space.height}" viewBox="0 0 ${space.width * UNIT} ${space.height * UNIT}" role="img">`,
+    `<title>${joinTitle(farm)}</title>`,
+    `<style>${pigs.map(({ style }) => style).join('')}${ROAM_STYLE}${SLEEP_STYLE}${STILL}</style>`,
+    `<g shape-rendering="crispEdges">${bodies.join('')}</g>`,
     '</svg>',
   ].join('')
 }

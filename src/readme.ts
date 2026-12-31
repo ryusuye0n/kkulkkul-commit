@@ -5,20 +5,25 @@ export const SITE_URL = 'https://kkulkkul-commit.vercel.app/'
 export const START = '<!-- kkulkkul:start -->'
 export const END = '<!-- kkulkkul:end -->'
 
-const IMAGES = {
-  farm: '<img src="kkulkkul/farm.svg" width="100%" alt="꿀꿀커밋 돼지 농장">',
-  card: '<img src="kkulkkul/card.svg" width="300" alt="꿀꿀커밋 능력치 카드">',
-} as const
+const ALTS = { farm: '꿀꿀커밋 돼지 농장', card: '꿀꿀커밋 능력치 카드' } as const
 
 /** 표시가 없거나 짝이 안 맞으면 아무것도 고치지 않는다. */
-export function fillReadme(readme: string, login: string, visible: Visibility): string {
+export function fillReadme(
+  readme: string,
+  login: string,
+  visible: Visibility,
+  farmWidth = '100%',
+): string {
   const start = readme.indexOf(START)
   const end = readme.indexOf(END)
   if (start < 0 || end < start) return readme
   const newline = readme.includes('\r\n') ? '\r\n' : '\n'
+  const widths = { farm: farmWidth, card: '300' }
+  const draw = (name: keyof Visibility) =>
+    `<img src="kkulkkul/${name}.svg" width="${widths[name]}" alt="${ALTS[name]}">`
   const images = (['farm', 'card'] as const)
     .filter((name) => visible[name])
-    .map((name) => `<p align="center"><a href="${SITE_URL}?user=${login}">${IMAGES[name]}</a></p>`)
+    .map((name) => `<p align="center"><a href="${SITE_URL}?user=${login}">${draw(name)}</a></p>`)
   const body = images.length > 0 ? ['', ...images, ''].join(newline + newline) : newline
   return readme.slice(0, start + START.length) + body + readme.slice(end)
 }

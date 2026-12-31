@@ -2,6 +2,10 @@
 
 export const SEASONS = ['봄', '여름', '가을', '겨울'] as const
 export type Season = (typeof SEASONS)[number]
+/** 풍경 없이 돼지만 나오는 배경 */
+export const NO_SCENERY = '없음'
+export const BACKGROUNDS = [...SEASONS, NO_SCENERY] as const
+export type Background = (typeof BACKGROUNDS)[number]
 
 export const FARM_COLUMNS = 170
 export const FARM_ROWS = 92
@@ -318,7 +322,9 @@ const SCENES: Readonly<Record<Season, SeasonScene>> = {
   },
 }
 
-export const farmColors = (season: Season): Pick<SeasonScene, 'shadow' | 'sleep'> => SCENES[season]
+/** 배경이 투명하면 GitHub의 밝은 화면과 어두운 화면에서 모두 보이는 색을 쓴다. */
+export const farmColors = (background: Background): Pick<SeasonScene, 'shadow' | 'sleep'> =>
+  background === NO_SCENERY ? { shadow: '#8b949e59', sleep: '#8b949e' } : SCENES[background]
 
 const hill = (color: string, tops: readonly number[], bottom: number): Layer => [
   color,
@@ -365,9 +371,9 @@ export function seasonOf(day: string): Season {
 export function readBackground(
   text: string | undefined,
   warn: (message: string) => void,
-): Season | undefined {
+): Background | undefined {
   if (text === undefined || text === '날짜') return undefined
-  const season = SEASONS.find((name) => name === text)
-  if (!season) warn(`배경은 봄, 여름, 가을, 겨울, 날짜 중에서 적는다: ${text}`)
-  return season
+  const background = BACKGROUNDS.find((name) => name === text)
+  if (!background) warn(`배경은 봄, 여름, 가을, 겨울, 없음, 날짜 중에서 적는다: ${text}`)
+  return background
 }

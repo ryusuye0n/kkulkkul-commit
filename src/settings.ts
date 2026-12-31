@@ -8,8 +8,11 @@ export interface Settings {
   /** 카드와 농장을 보일지. 적힌 그대로 둔다. */
   card?: string
   farm?: string
-  /** 농장 배경의 계절 */
+  /** 농장 배경의 계절이나 없음 */
   background?: string
+  /** 배경이 없음일 때 돼지가 돌아다닐 공간 */
+  width?: string
+  height?: string
   /** 농장에 나올 최대 마릿수 */
   max?: string
   /** 농장에 꼭 나올 돼지 */
@@ -25,6 +28,8 @@ const KEYS: Readonly<Record<string, Exclude<keyof Settings, 'pigs'>>> = {
   카드: 'card',
   농장: 'farm',
   배경: 'background',
+  너비: 'width',
+  높이: 'height',
   최대: 'max',
   나머지: 'rest',
 }

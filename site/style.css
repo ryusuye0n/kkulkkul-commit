@@ -70,6 +70,8 @@ h2 {
 .field {
   position: sticky;
   top: 0;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   overflow: auto;
   background: var(--snow);
@@ -88,10 +90,7 @@ h2 {
   filter: grayscale(1);
 }
 .yard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px;
-  gap: 24px;
-  padding: 16px 28px 12px;
+  padding: 20px 28px 24px;
 }
 .head {
   display: flex;
@@ -164,6 +163,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 18px;
+  margin-top: auto;
   padding: 12px 28px;
   border-top: 3px solid #b4c5de;
   background: var(--snow);
@@ -312,11 +312,9 @@ h2 {
 #changed.yet {
   color: var(--hope);
 }
-.ability h2 {
-  font-size: 20px;
-}
 #card {
-  margin-top: 8px;
+  width: min(100%, 240px);
+  margin: 14px auto 0;
 }
 
 .dex {
@@ -331,22 +329,25 @@ h2 {
   margin-top: 4px;
   color: var(--soft);
 }
-#tabs {
+:is(#tabs, #panels) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 20px;
   margin: 20px 0 18px;
 }
-#tabs button {
+:is(#tabs, #panels) button {
   padding: 4px 0 6px;
   border-bottom: 4px solid transparent;
   font: 400 19px var(--title);
   color: #7a6660;
 }
+#panels {
+  margin: 18px 28px 0;
+}
 #tabs small {
   font: 500 13px var(--body);
 }
-#tabs button[aria-pressed="true"] {
+:is(#tabs, #panels) button[aria-pressed="true"] {
   color: var(--ink);
   border-color: var(--barn);
 }
@@ -441,15 +442,10 @@ h2 {
 .crowd.busy svg:nth-child(even) {
   animation-delay: -0.35s;
 }
-#themes-title {
-  margin-top: 10px;
-  font-size: 20px;
-}
 #themes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 #themes button {
   font: 400 16px / 1.3 var(--title);
@@ -459,6 +455,17 @@ h2 {
   margin-bottom: 4px;
   border: 3px solid transparent;
 }
+#farm.bare {
+  padding: 16px 28px 0;
+}
+/* 돌아다닐 공간이 보이도록 점선으로 두른다. 프로필에는 나오지 않는다. */
+#farm.bare svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 45vh;
+  margin: auto;
+  outline: 2px dashed #9fb0cc;
+}
 #themes button:hover svg {
   border-color: #8496b5;
 }
@@ -467,6 +474,18 @@ h2 {
 }
 #themes button[aria-pressed="true"] svg {
   border-color: var(--ink);
+}
+#space {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 22px;
+}
+#space input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ink);
 }
 dialog {
   max-width: none;
@@ -651,21 +670,13 @@ pre {
     opacity: 0.35;
   }
   .yard {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-    padding: 16px 16px 24px;
+    padding: 18px 16px 26px;
     background: var(--snow);
   }
-  .ability {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 110px;
-    align-content: start;
-    justify-items: start;
-  }
-  #card {
-    grid-area: 1 / 2 / 4 / 3;
-    width: 110px;
+  #panels {
     margin: 0;
+    padding: 14px 16px 0;
+    background: var(--snow);
   }
   .save {
     position: fixed;

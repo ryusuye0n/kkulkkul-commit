@@ -3,10 +3,10 @@ import { FARM_HEIGHT, FARM_WIDTH, type Slot } from './farm-layout.ts'
 import type { Season } from './farm-scenery.ts'
 
 /** 1초에 걷는 거리와 한 번에 움직이는 거리(px) */
-const SPEED = 56
-const STEP = 4
+export const SPEED = 56
+export const STEP = 4
 /** 발을 바꾸는 시간(초) */
-const STRIDE = 0.15
+export const STRIDE = 0.15
 
 interface Segment {
   from: number
@@ -33,11 +33,17 @@ export function planWalk({ facing, reach }: Slot, index: number): Segment[] {
   })
 }
 
-const list = (times: readonly number[], total: number) =>
+export const list = (times: readonly number[], total: number) =>
   times.map((time) => `${Number(((time / total) * 100).toFixed(2))}%`).join()
 
 /** 켜지는 때와 꺼지는 때를 번갈아 적은 목록으로 두 모습을 오가게 한다. */
-function toggle(name: string, off: string, on: string, turns: readonly number[], total: number) {
+export function toggle(
+  name: string,
+  off: string,
+  on: string,
+  turns: readonly number[],
+  total: number,
+) {
   const pick = (rest: number) => turns.filter((_, index) => index % 2 === rest)
   return `@keyframes ${name}{${list([0, ...pick(1)], total)}{${off}}${list(pick(0), total)}{${on}}}`
 }
