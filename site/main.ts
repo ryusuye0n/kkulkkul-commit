@@ -72,6 +72,9 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 let record: DexRecord
 let plan: Plan
 let tab: (typeof TABS)[number] = MET_TAB
+/** 미리보기 아래에 펼쳐 둔 설정. 한 번에 하나만 보인다. */
+const PANELS = ['pigs', 'scene', 'ability'] as const
+let panel: (typeof PANELS)[number] = 'pigs'
 let token: string | undefined
 /** 저장하는 중에 또 누르지 못하게 한다. */
 let isSaving = false
@@ -137,14 +140,12 @@ function paintYard() {
   if (isChanged(record, plan)) track('try')
   const entries = inFarm()
   $('count').textContent = `${entries.length} / ${MAX_PIGS}`
-  $('pen').innerHTML = Array.from({ length: MAX_PIGS }, (_, index) => {
-    const entry = entries[index]
-    const svg = (body: string) =>
-      `<svg viewBox="0 0 29 26" shape-rendering="crispEdges" aria-hidden="true">${SHADOW}${body}</svg>`
-    if (!entry) return `<li>${svg('')}</li>`
-    const { slug, name } = entry.pig
-    return `<li><button type="button" data-toggle="${slug}" aria-label="${name} 농장에서 빼기">${svg(drawStanding(entry))}<i aria-hidden="true">빼기</i></button></li>`
-  }).join('')
+  $('pen').innerHTML = entries
+    .map((entry) => {
+      const { slug, name } = entry.pig
+      return `<li><button type="button" data-toggle="${slug}" aria-label="${name} 농장에서 빼기"><svg viewBox="0 0 29 26" shape-rendering="crispEdges" aria-hidden="true">${SHADOW}${drawStanding(entry)}</svg><i aria-hidden="true">빼기</i></button></li>`
+    })
+    .join('')
   const auto = $<HTMLButtonElement>('auto')
   auto.disabled = isAuto(record, plan)
   auto.textContent = auto.disabled ? '지금은 알아서 골라 주고 있어요' : '알아서 고르게 하기'
@@ -184,7 +185,16 @@ function paintDex() {
   }).join('')
 }
 
+function paintPanels() {
+  for (const name of PANELS) {
+    $(`${name}-panel`).hidden = name !== panel
+    const button = document.querySelector<HTMLElement>(`[data-panel="${name}"]`)
+    if (button) button.ariaPressed = String(name === panel)
+  }
+}
+
 function paint() {
+  paintPanels()
   paintFarm()
   paintThemes()
   paintSpace()
@@ -474,9 +484,14 @@ document.addEventListener('click', (event) => {
   } else if (dataset.open) openPig(dataset.open)
   else if (dataset.lead) {
     plan = { ...plan, lead: dataset.lead }
+    panel = 'ability'
+    paintPanels()
     paintYard()
     openPig(dataset.lead)
     say('능력치 카드의 돼지가 바뀌었어요')
+  } else if (dataset.panel) {
+    panel = PANELS.find((name) => name === dataset.panel) ?? panel
+    paintPanels()
   } else if (dataset.tab) {
     tab = TABS.find((name) => name === dataset.tab) ?? tab
     paintDex()

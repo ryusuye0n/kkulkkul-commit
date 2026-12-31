@@ -34,6 +34,9 @@ async function visit(
   return { problems, events }
 }
 
+const openPanel = (page: Page, name: '돼지' | '배경' | '카드') =>
+  page.locator('#panels').getByRole('button', { name }).click()
+
 const yaml = async (page: Page) => parseSettings((await page.locator('#yaml').textContent()) ?? '')
 
 test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴다', async ({ page }) => {
@@ -48,12 +51,14 @@ test('고른 돼지, 배경, 표시 여부가 바로 보이고 설정에 담긴�
   await expect(page.locator('#farm title')).toContainText('유령 돼지(산책)')
   await page.getByRole('button', { name: '기본 돼지 농장에서 빼기' }).click()
   await expect(page.locator('#farm title')).not.toContainText('기본 돼지')
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '가을' }).click()
   await expect(page.locator('#farm title')).toContainText('가을 돼지 농장')
 
   await page.locator('#dex [data-open=ghost]').click()
   await page.getByRole('button', { name: '능력치 카드 대표로' }).click()
   await page.keyboard.press('Escape')
+  await openPanel(page, '카드')
   await page.getByRole('switch', { name: '능력치 카드' }).click()
   await expect(page.locator('#card')).toHaveClass('off')
   await expect(page.locator('#changed')).toHaveText('아직 저장하지 않았어요')
@@ -203,13 +208,16 @@ test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되
   const current = '이름: 방금 바꾼 이름\n농장: 켜기\n'
   const stored = await fakeGitHub(page, { current })
   await visit(page)
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
   await expect(page.locator('#saving-title')).toHaveText('프로필로 가는 중이에요')
   expect(stored.text).toBe(`${current}배경: 겨울\n`)
   await page.locator('#saving [data-close]').click()
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '봄' }).click()
+  await openPanel(page, '카드')
   await page.getByRole('switch', { name: '카드' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await expect
@@ -221,8 +229,21 @@ test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되
   await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
 })
 
+test('설정은 한 번에 하나씩만 펼쳐진다', async ({ page }) => {
+  await visit(page)
+  const parts = { 돼지: '#pen', 배경: '#themes', 카드: '#card' } as const
+  await expect(page.locator('#pen')).toBeVisible()
+  for (const name of ['배경', '카드', '돼지'] as const) {
+    await openPanel(page, name)
+    for (const [other, part] of Object.entries(parts)) {
+      await expect(page.locator(part), `${name}: ${other}`).toBeVisible({ visible: other === name })
+    }
+  }
+})
+
 test('배경을 없음으로 고르면 돼지가 정한 공간을 돌아다닌다', async ({ page }) => {
   await visit(page)
+  await openPanel(page, '배경')
   await expect(page.locator('#space')).toBeHidden()
   await page.getByRole('button', { name: '없음' }).click()
   await expect(page.getByRole('button', { name: '없음' })).toHaveAttribute('aria-pressed', 'true')
@@ -254,6 +275,7 @@ test('다른 사람의 아이디가 적힌 기록은 열지 않는다', async ({
 test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page }) => {
   await fakeGitHub(page, { canWrite: false })
   await visit(page)
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
@@ -266,6 +288,7 @@ test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page
 test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로 간다', async ({ page }) => {
   await fakeGitHub(page, { canWrite: false })
   await visit(page)
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
@@ -294,6 +317,7 @@ test('복사가 막힌 브라우저에서는 설정을 직접 복사하게 보�
 test('README에 표시가 없으면 저장한 뒤 넣을 두 줄을 보여 준다', async ({ page }) => {
   await fakeGitHub(page)
   await visit(page, { readme: '# 안녕' })
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
@@ -306,6 +330,7 @@ test('카드와 농장을 둘 다 끄면 프로필에 안 보인다고 알려 �
   await fakeGitHub(page)
   await visit(page)
   await page.getByRole('switch', { name: '농장' }).click()
+  await openPanel(page, '카드')
   await page.getByRole('switch', { name: '카드' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
@@ -317,6 +342,7 @@ test('카드와 농장을 둘 다 끄면 프로필에 안 보인다고 알려 �
 test('기다리다 창을 닫으면 다시 띄우지 않고 짧게 알려 준다', async ({ page }) => {
   await fakeGitHub(page)
   await visit(page)
+  await openPanel(page, '배경')
   await page.getByRole('button', { name: '겨울' }).click()
   await page.getByRole('button', { name: '프로필에 저장' }).click()
   await page.getByRole('button', { name: 'GitHub 로그인' }).click()
