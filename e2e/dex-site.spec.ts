@@ -104,7 +104,8 @@ test('못 모은 돼지는 카드만 보이고 농장에 보낼 수 없다', asy
 test('돼지 카드가 마우스를 따라 기울어도 창에 스크롤바가 생기지 않는다', async ({ page }) => {
   await visit(page)
   await page.locator('#dex [data-open=ghost]').click()
-  await page.locator('#big').hover({ position: { x: 8, y: 8 } })
+  // 모서리 끝을 짚으면 카드가 기울면서 마우스가 카드 밖으로 나가 버린다.
+  await page.locator('#big').hover({ position: { x: 60, y: 60 } })
   await expect(page.locator('#big')).toHaveAttribute('style', /rotateY\(-/)
   await expect(page.locator('#pig')).toHaveCSS('overflow', 'visible')
 })

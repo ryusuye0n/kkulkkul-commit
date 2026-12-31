@@ -1,4 +1,5 @@
 // 프로필 README에서 정해진 표시 사이만 고쳐, 켠 그림은 넣고 끈 그림은 뺀다.
+import type { Space } from './farm-roam.ts'
 import type { Visibility } from './visibility.ts'
 
 export const SITE_URL = 'https://kkulkkul-commit.vercel.app/'
@@ -15,23 +16,38 @@ export function addMarks(readme: string): string {
   return `${before}${START}${newline}${END}${newline}`
 }
 
-/** 표시가 없거나 짝이 안 맞으면 아무것도 고치지 않는다. */
+/**
+ * 표시가 없거나 짝이 안 맞으면 아무것도 고치지 않는다.
+ * space는 배경 없이 돼지만 나올 때의 공간이다.
+ * 시작 표시가 줄 중간에 있으면 앞의 그림과 틈 없이 이어지도록 문단을 새로 만들지 않는다.
+ */
 export function fillReadme(
   readme: string,
   login: string,
   visible: Visibility,
-  farmWidth = '100%',
+  space?: Space,
 ): string {
   const start = readme.indexOf(START)
   const end = readme.indexOf(END)
   if (start < 0 || end < start) return readme
   const newline = readme.includes('\r\n') ? '\r\n' : '\n'
-  const widths = { farm: farmWidth, card: '300' }
+  const sizes = {
+    // GitHub은 너비와 높이를 적은 외부 주소의 그림에만 둥근 네모 바탕을 깔아 준다.
+    farm: space
+      ? `src="https://raw.githubusercontent.com/${login}/${login}/HEAD/kkulkkul/farm.svg" width="${space.width}" height="${space.height}"`
+      : 'src="kkulkkul/farm.svg" width="100%"',
+    card: 'src="kkulkkul/card.svg" width="300"',
+  }
+  const isInline = !/(^|\n)[ \t]*$/.test(readme.slice(0, start))
+  const align = isInline ? ' align="top"' : ''
   const draw = (name: keyof Visibility) =>
-    `<img src="kkulkkul/${name}.svg" width="${widths[name]}" alt="${ALTS[name]}">`
-  const images = (['farm', 'card'] as const)
-    .filter((name) => visible[name])
-    .map((name) => `<p align="center"><a href="${SITE_URL}?user=${login}">${draw(name)}</a></p>`)
-  const body = images.length > 0 ? ['', ...images, ''].join(newline + newline) : newline
+    `<a href="${SITE_URL}?user=${login}"><img ${sizes[name]}${align} alt="${ALTS[name]}"></a>`
+  const images = (['farm', 'card'] as const).filter((name) => visible[name]).map(draw)
+  const paragraphs = images.map((image) => `<p align="center">${image}</p>`)
+  const body = isInline
+    ? images.join('<br>')
+    : images.length > 0
+      ? ['', ...paragraphs, ''].join(newline + newline)
+      : newline
   return readme.slice(0, start + START.length) + body + readme.slice(end)
 }
