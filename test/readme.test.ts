@@ -50,10 +50,28 @@ describe('README 고치기', () => {
     expect(fillReadme(readme, 'me', { card: false, farm: false })).toBe(`${START}\n${END}`)
   })
 
-  it('농장의 너비를 정하면 그 크기로 넣는다', () => {
-    expect(fillReadme(`${START}${END}`, 'me', both, '600')).toBe(
-      `${START}\n\n${farm.replace('100%', '600')}\n\n${card}\n\n${END}`,
+  it('돼지만 나오면 GitHub이 바탕을 깔도록 외부 주소와 너비, 높이를 적는다', () => {
+    const url = 'https://raw.githubusercontent.com/me/me/HEAD/kkulkkul/farm.svg'
+    const pigsOnly = farm.replace(
+      'src="kkulkkul/farm.svg" width="100%"',
+      `src="${url}" width="600" height="300"`,
     )
+    expect(fillReadme(`${START}${END}`, 'me', both, { width: 600, height: 300 })).toBe(
+      `${START}\n\n${pigsOnly}\n\n${card}\n\n${END}`,
+    )
+  })
+
+  it('줄 중간에 있으면 앞의 그림과 이어지도록 같은 줄에 넣는다', () => {
+    const inline = (html: string) =>
+      html.replace(/<\/?p[^>]*>/g, '').replace(' alt=', ' align="top" alt=')
+    const readme = `<p><img src="a.svg"><br>${START}${END}</p>\n`
+    const filled = fillReadme(readme, 'me', both)
+    expect(filled).toBe(
+      `<p><img src="a.svg"><br>${START}${inline(farm)}<br>${inline(card)}${END}</p>\n`,
+    )
+    expect(fillReadme(filled, 'me', both)).toBe(filled)
+    expect(fillReadme(filled, 'me', { card: false, farm: false })).toBe(readme)
+    expect(fillReadme(`  ${START}${END}`, 'me', both)).toContain(farm)
   })
 
   it('두 번 고쳐도 같고, 줄바꿈 방식을 지킨다', () => {

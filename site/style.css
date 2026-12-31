@@ -458,13 +458,14 @@ h2 {
 #farm.bare {
   padding: 16px 28px 0;
 }
-/* 돌아다닐 공간이 보이도록 점선으로 두른다. 프로필에는 나오지 않는다. */
 #farm.bare svg {
   width: auto;
   max-width: 100%;
   max-height: 45vh;
   margin: auto;
-  outline: 2px dashed #9fb0cc;
+  /* GitHub이 README의 외부 그림에 깔아 주는 바탕과 같다. */
+  background: rgb(127 157 187 / 7%);
+  border-radius: 6px;
 }
 #themes button:hover svg {
   border-color: #8496b5;
