@@ -142,11 +142,9 @@ describe('돼지만 나오는 그림', () => {
   })
 
   it('10마리여도 가볍고, 움직임을 끈 사람에게는 멈춰 보인다', () => {
-    const svg = draw(
-      slugs.toSorted((a, b) => draw([b]).length - draw([a]).length).slice(0, 10),
-      '산책',
-      { width: 1000, height: 600 },
-    )
+    const sizes = new Map(slugs.map((slug) => [slug, draw([slug]).length]))
+    const heaviest = slugs.toSorted((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0))
+    const svg = draw(heaviest.slice(0, 10), '산책', { width: 1000, height: 600 })
     expect(Buffer.byteLength(svg)).toBeLessThan(100 * 1024)
     expect(svg).toContain('@media(prefers-reduced-motion:reduce){*{animation:none!important}}')
     expect(svg).not.toMatch(/NaN|undefined/)
