@@ -473,7 +473,7 @@ async function start() {
   const user = pending?.login ?? query.get('user')?.trim() ?? ''
   // 한 번 쓴 로그인 코드가 주소와 방문 기록에 남지 않게 한다.
   if (isBack) history.replaceState(null, '', user ? `?user=${encodeURIComponent(user)}` : './')
-  if (user === '') return showGate('GitHub 아이디를 적으면 그 사람의 돼지를 볼 수 있어요.')
+  if (user === '') return showGate('커밋을 먹고 자란 내 돼지들을 만나 보세요.')
   $<HTMLInputElement>('user').value = user
   if (!/^[a-z\d][a-z\d-]{0,38}$/i.test(user)) return showGate('GitHub 아이디를 다시 확인해 주세요.')
   if (!(await open(user)) || !pending) return

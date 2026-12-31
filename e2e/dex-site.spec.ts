@@ -108,14 +108,14 @@ test('기록이 없거나 아이디가 이상하면 다시 적게 한다', async
   await expect(page.locator('#message')).toHaveText('GitHub 아이디를 다시 확인해 주세요.')
   await page.goto(SITE)
   await page.getByLabel('GitHub 아이디').fill('me')
-  await page.getByRole('button', { name: '도감 보기' }).click()
+  await page.getByRole('button', { name: '내 돼지 보기' }).click()
   await expect(page).toHaveURL(`${SITE}?user=me`)
 })
 
 test('첫 화면에서 아이디를 적고 들어가도 한 번 들어온 것으로 센다', async ({ page }) => {
   const { events } = await visit(page, { path: '' })
   await page.getByLabel('GitHub 아이디').fill('me')
-  await page.getByRole('button', { name: '도감 보기' }).click()
+  await page.getByRole('button', { name: '내 돼지 보기' }).click()
   await expect(page.locator('#ranch')).toBeVisible()
   await expect.poll(() => events).toEqual(['visit', 'open'])
 })
@@ -225,7 +225,7 @@ test('저장할 수 없으면 이유와 할 일을 알려 준다', async ({ page
   await expect(page.getByRole('button', { name: 'GitHub에서 허락하기' })).toBeVisible()
 
   await page.goto(`${SITE}?code=stolen&state=wrong`)
-  await expect(page.locator('#message')).toContainText('GitHub 아이디를 적으면')
+  await expect(page.locator('#message')).toContainText('내 돼지들을 만나')
 })
 
 test('허락하러 갈 때 조직을 고르지 않고 프로필 레포로 바로 간다', async ({ page }) => {
