@@ -29,14 +29,14 @@ describe('능력치', () => {
     expect(ability).toMatchObject({ overall: 0, type: '새싹' })
   })
 
-  it('먹성은 최근 1년 커밋 수로 오르고 50,000개면 99점이다', () => {
-    expect(stats({ commits: many(3500) }).먹성).toBe(26)
-    expect(stats({ commits: many(12_500) }).먹성).toBe(50)
-    expect(stats({ commits: many(50_000) }).먹성).toBe(99)
+  it('먹성은 최근 1년 커밋 수로 오르고 10,000개면 99점이다', () => {
+    expect(stats({ commits: many(2500) }).먹성).toBe(50)
+    expect(stats({ commits: many(10_000) }).먹성).toBe(99)
+    expect(stats({ commits: many(15_000) }).먹성).toBe(99)
   })
 
   it('1년이 지난 커밋은 세지 않는다', () => {
-    expect(stats({ commits: repeat(20, () => commit('2026-01-01')) }).먹성).toBe(2)
+    expect(stats({ commits: repeat(20, () => commit('2026-01-01')) }).먹성).toBe(4)
     expect(stats({ commits: repeat(20, () => commit('2025-12-31')) }).먹성).toBe(0)
   })
 
@@ -99,9 +99,9 @@ describe('능력치', () => {
   })
 
   it('종합 점수는 여섯 개의 평균이고, 가장 높은 능력치를 고른다', () => {
-    const ability = measure({ commits: many(5000, { deletions: 4 }) })
-    expect(ability.stats).toMatchObject({ 먹성: 31, 꾸준함: 6, 청소력: 31 })
-    expect(ability).toMatchObject({ overall: 11, best: '먹성' })
+    const ability = measure({ commits: many(5000, { deletions: 20 }) })
+    expect(ability.stats).toMatchObject({ 먹성: 70, 꾸준함: 6, 청소력: 70 })
+    expect(ability).toMatchObject({ overall: 24, best: '먹성' })
   })
 })
 
@@ -129,7 +129,7 @@ describe('유형', () => {
         commits: [...many(dawn, { time: '05:59' }), ...many(100 - dawn, { time: '06:00' })],
       })
     expect(at(25).type).toBe('새벽형')
-    expect(at(24).type).toBe('성실왕')
+    expect(at(24).type).toBe('대식가')
   })
 })
 
