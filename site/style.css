@@ -477,6 +477,9 @@ dialog {
   background: none;
   color: inherit;
 }
+#saving-title:focus {
+  outline: none;
+}
 dialog::backdrop {
   background: rgb(43 29 36 / 72%);
 }
@@ -503,12 +506,54 @@ dialog::backdrop {
 .stand .plain:disabled {
   color: var(--cream);
 }
-#readme,
-#manual {
-  width: 100%;
+/* 간판 오른쪽 위의 도트 X */
+.shut {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  width: 32px;
+  height: 32px;
+  color: var(--bark);
+  background: conic-gradient(currentColor 0 0) center / 4px 4px no-repeat;
+  box-sizing: border-box;
 }
-summary {
-  cursor: pointer;
+.shut::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px);
+  box-shadow:
+    -4px -4px,
+    4px -4px,
+    -4px 4px,
+    4px 4px,
+    -8px -8px,
+    8px -8px,
+    -8px 8px,
+    8px 8px;
+}
+.shut:hover {
+  color: var(--ink);
+}
+#saving .notice {
+  gap: 0;
+  padding: 58px 46px 50px;
+}
+#saving-text {
+  margin-top: 8px;
+  color: var(--slate);
+  text-wrap: balance;
+}
+#saving-acts {
+  margin-top: 24px;
+}
+#readme,
+#yaml {
+  width: 100%;
+  margin-top: 18px;
+}
+#manual {
+  margin-top: 14px;
+  color: var(--slate);
 }
 pre {
   text-align: left;
@@ -521,10 +566,11 @@ pre {
   background: var(--snow);
   user-select: all;
 }
+#readme pre {
+  margin: 0 0 18px;
+}
 
-#ask,
-#readme,
-#manual {
+#ask {
   width: 100%;
 }
 /* 제목과 안내는 붙이고, 입력칸과 버튼은 한 덩어리로 이어 붙인다. */
@@ -648,6 +694,9 @@ pre {
   #find {
     padding: 46px 38px 48px;
   }
+  #saving .notice {
+    padding: 58px 36px 42px;
+  }
   #find h1 {
     font-size: 30px;
   }
@@ -668,6 +717,13 @@ pre {
   }
 }
 @media (max-width: 360px) {
+  #saving .sign {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+  #saving .notice {
+    padding-inline: 32px;
+  }
   #find {
     padding-inline: 32px;
   }
