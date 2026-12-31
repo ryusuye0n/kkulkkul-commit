@@ -1,6 +1,7 @@
 // 사이트에서 고른 것을 들고 있다가 pigs.yml 설정으로 바꾼다. 건드리지 않은 설정은 그대로 둔다.
 import { MAX_PIGS } from '../src/farm-layout.ts'
-import { readBackground, type Season } from '../src/farm-scenery.ts'
+import { readSpace, type Space } from '../src/farm-roam.ts'
+import { type Background, NO_SCENERY, readBackground } from '../src/farm-scenery.ts'
 import { PIGS } from '../src/pigs.ts'
 import type { DexRecord } from '../src/record.ts'
 import { formatSettings, type Settings } from '../src/settings.ts'
@@ -13,7 +14,9 @@ export interface Plan {
   /** 농장에 나올 돼지 slug */
   pigs: readonly string[]
   /** 농장 배경. 없으면 날짜를 따라 바뀐다. */
-  background?: Season
+  background?: Background
+  /** 배경이 없음일 때 돼지가 돌아다닐 공간 */
+  space: Space
   /** 그대로 두었는지, 알아서 고르게 했는지, 직접 골랐는지 */
   choice: 'kept' | 'auto' | 'picked'
 }
@@ -23,6 +26,7 @@ export const startPlan = ({ visible, card, picked, settings }: DexRecord): Plan 
   lead: card.pig.slug,
   pigs: picked,
   background: readBackground(settings.background, () => {}),
+  space: readSpace(settings, () => {}),
   choice: 'kept',
 })
 
@@ -68,14 +72,19 @@ function farmSettings({ settings }: DexRecord, { choice, pigs }: Plan): Settings
 }
 
 export function toSettings(record: DexRecord, plan: Plan): Settings {
-  const { pig, name, intro } = record.settings
+  const { pig, name, intro, width, height } = record.settings
+  const { background, space } = plan
   return {
     pig: plan.lead === record.card.pig.slug ? pig : nameOf(plan.lead),
     name,
     intro,
     card: plan.visible.card ? '켜기' : '끄기',
     farm: plan.visible.farm ? '켜기' : '끄기',
-    background: plan.background,
+    background,
+    // 풍경이 있을 때는 쓰지 않는 값이라 적힌 그대로 둔다.
+    ...(background === NO_SCENERY
+      ? { width: String(space.width), height: String(space.height) }
+      : { width, height }),
     ...farmSettings(record, plan),
   }
 }
@@ -103,6 +112,8 @@ export function mergeSettings(latest: Settings, before: Settings, after: Setting
     ...pick('card'),
     ...pick('farm'),
     ...pick('background'),
+    ...pick('width'),
+    ...pick('height'),
     // 이 셋은 함께 있어야 고른 돼지만 나온다.
     ...pick('max', 'rest', 'pigs'),
   }

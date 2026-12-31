@@ -447,7 +447,7 @@ h2 {
 }
 #themes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
   margin-top: 8px;
 }
@@ -459,6 +459,17 @@ h2 {
   margin-bottom: 4px;
   border: 3px solid transparent;
 }
+#farm.bare {
+  padding: 16px 28px 0;
+}
+/* 돌아다닐 공간이 보이도록 점선으로 두른다. 프로필에는 나오지 않는다. */
+#farm.bare svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 45vh;
+  margin: auto;
+  outline: 2px dashed #9fb0cc;
+}
 #themes button:hover svg {
   border-color: #8496b5;
 }
@@ -467,6 +478,18 @@ h2 {
 }
 #themes button[aria-pressed="true"] svg {
   border-color: var(--ink);
+}
+#space {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 16px;
+}
+#space input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ink);
 }
 dialog {
   max-width: none;

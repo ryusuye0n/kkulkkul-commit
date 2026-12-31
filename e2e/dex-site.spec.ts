@@ -221,6 +221,30 @@ test('반영을 기다리는 동안 더 고르고 저장해도 둘 다 저장되
   await expect(page.locator('#changed')).toHaveText('지금 프로필과 같아요')
 })
 
+test('배경을 없음으로 고르면 돼지가 정한 공간을 돌아다닌다', async ({ page }) => {
+  await visit(page)
+  await expect(page.locator('#space')).toBeHidden()
+  await page.getByRole('button', { name: '없음' }).click()
+  await expect(page.getByRole('button', { name: '없음' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('slider', { name: '너비' }).fill('600')
+  await page.getByRole('slider', { name: '높이' }).fill('300')
+  await expect(page.locator('#farm > svg')).toHaveAttribute('viewBox', '0 0 1200 600')
+
+  const pig = page.locator('#farm .move0')
+  const spot = () =>
+    pig.evaluate((node) => {
+      const { e, f } = new DOMMatrix(getComputedStyle(node).transform)
+      return [e, f]
+    })
+  await expect.poll(async () => (await spot())[0], { timeout: 15_000 }).not.toBe(0)
+  await expect.poll(async () => (await spot())[1], { timeout: 15_000 }).not.toBe(0)
+  // 걷는 동안에는 다리가 움직인다.
+  expect(await pig.evaluate((node) => getComputedStyle(node).getPropertyValue('--walk'))).toBe('1')
+
+  await page.getByRole('button', { name: '프로필에 저장' }).click()
+  expect(await yaml(page)).toMatchObject({ background: '없음', width: '600', height: '300' })
+})
+
 test('다른 사람의 아이디가 적힌 기록은 열지 않는다', async ({ page }) => {
   await visit(page, { record: dexRecord({ login: 'victim' }) })
   await expect(page.locator('#message')).toContainText('me의 돼지 기록을 읽지 못했어요')

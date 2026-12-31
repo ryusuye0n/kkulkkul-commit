@@ -4,15 +4,18 @@ import { createClock } from '../src/calendar.ts'
 import { drawCard } from '../src/card.ts'
 import type { FarmPig } from '../src/farm.ts'
 import { MAX_PIGS } from '../src/farm-layout.ts'
+import { SPACE_LIMITS, type Space } from '../src/farm-roam.ts'
 import {
+  BACKGROUNDS,
+  type Background,
   drawFarmScenery,
   FARM_COLUMNS,
   FARM_ROWS,
+  NO_SCENERY,
   SEASONS,
-  type Season,
   seasonOf,
 } from '../src/farm-scenery.ts'
-import { drawFarm } from '../src/farm-view.ts'
+import { drawFarm, drawPigsOnly } from '../src/farm-view.ts'
 import { describeMeeting, drawPigCard } from '../src/pig-card.ts'
 import { type Kind, PIGS } from '../src/pigs.ts'
 import { END, START } from '../src/readme.ts'
@@ -86,27 +89,46 @@ const inTab = (name: string) =>
   record.farm.filter((entry) => (name === MET_TAB ? isMet(entry) : entry.pig.kind === name))
 
 function paintFarm() {
-  $('farm').innerHTML = drawFarm(inFarm(), plan.background ?? today)
+  const background = plan.background ?? today
+  const isBare = background === NO_SCENERY
+  $('farm').innerHTML = isBare ? drawPigsOnly(inFarm(), plan.space) : drawFarm(inFarm(), background)
+  $('farm').classList.toggle('bare', isBare)
+  $('space').hidden = !isBare
   $('farm').classList.toggle('off', !plan.visible.farm)
 }
 
 /** 날짜대로는 사계절을 한 칸씩 잘라 보여 준다. */
-function drawTheme(season: Season | undefined): string {
+function drawTheme(background: Background | undefined): string {
   const quarter = FARM_COLUMNS / SEASONS.length
-  const body = season
-    ? drawFarmScenery(season)
-    : SEASONS.map(
-        (name, index) =>
-          `<svg x="${index * quarter}" width="${quarter}" height="${FARM_ROWS}" viewBox="${index * quarter} 0 ${quarter} ${FARM_ROWS}">${drawFarmScenery(name)}</svg>`,
-      ).join('')
+  let body: string
+  if (background === NO_SCENERY) {
+    const pig = pixelsToSvg(drawPig(entryOf(plan.lead).pig))
+    body = `<path fill="#fff" d="M0 0h${FARM_COLUMNS}v${FARM_ROWS}H0z"/><g transform="translate(43 13) scale(3)">${pig}</g>`
+  } else if (background) body = drawFarmScenery(background)
+  else {
+    body = SEASONS.map(
+      (name, index) =>
+        `<svg x="${index * quarter}" width="${quarter}" height="${FARM_ROWS}" viewBox="${index * quarter} 0 ${quarter} ${FARM_ROWS}">${drawFarmScenery(name)}</svg>`,
+    ).join('')
+  }
   return `<svg viewBox="0 0 ${FARM_COLUMNS} ${FARM_ROWS}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`
 }
 
+function paintSpace() {
+  for (const name of ['width', 'height'] as const) {
+    const { min, max } = SPACE_LIMITS[name]
+    const slider = $<HTMLInputElement>(name)
+    Object.assign(slider, { min, max, step: 10 })
+    slider.value = String(plan.space[name])
+    $(`${name}-now`).textContent = slider.value
+  }
+}
+
 function paintThemes() {
-  $('themes').innerHTML = [undefined, ...SEASONS]
+  $('themes').innerHTML = [undefined, ...BACKGROUNDS]
     .map(
-      (season) =>
-        `<li><button type="button" data-theme="${season ?? ''}" aria-pressed="${season === plan.background}">${drawTheme(season)}${season ?? '날짜대로'}</button></li>`,
+      (name) =>
+        `<li><button type="button" data-theme="${name ?? ''}" aria-pressed="${name === plan.background}">${drawTheme(name)}${name ?? '날짜대로'}</button></li>`,
     )
     .join('')
 }
@@ -165,6 +187,7 @@ function paintDex() {
 function paint() {
   paintFarm()
   paintThemes()
+  paintSpace()
   paintYard()
   paintDex()
 }
@@ -459,7 +482,7 @@ document.addEventListener('click', (event) => {
     paintDex()
     refocus(`[data-tab="${dataset.tab}"]`)
   } else if (dataset.theme !== undefined) {
-    plan = { ...plan, background: SEASONS.find((name) => name === dataset.theme) }
+    plan = { ...plan, background: BACKGROUNDS.find((name) => name === dataset.theme) }
     paintFarm()
     paintThemes()
     paintYard()
@@ -483,6 +506,14 @@ document.addEventListener('click', (event) => {
 
 const big = $('big')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
+$('space').addEventListener('input', ({ target }) => {
+  const { id, value } = target as HTMLInputElement
+  plan = { ...plan, space: { ...plan.space, [id as keyof Space]: Number(value) } }
+  $(`${id}-now`).textContent = value
+  paintFarm()
+  paintYard()
+})
+
 big.addEventListener('pointermove', ({ clientX, clientY }) => {
   if (calm.matches) return
   const { left, top, width, height } = big.getBoundingClientRect()
