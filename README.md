@@ -12,28 +12,33 @@
 
 <a href="https://kkulkkul-commit.vercel.app/"><img src="docs/images/site.png" width="760" alt="도감 사이트에서 농장에 나올 돼지를 고르는 화면"></a>
 
-처음이라면 아래 **데려오기**부터 해 주세요. 세 단계면 끝나요!
-
 </div>
 
 ## 데려오기
 
-아이디와 이름이 같은 프로필 레포(`아이디/아이디`)에서 해요.
+1. [도감 사이트](https://kkulkkul-commit.vercel.app/)에 GitHub 아이디를 적어요.
+2. **돼지 데려오기**를 누르고 GitHub로 로그인해요.
+3. 1분쯤 기다리면 프로필에 돼지가 나와요. 끝!
 
-**1.** `README.md`에 두 줄을 넣어요.
+돼지는 프로필 README 맨 아래에 나와요. `kkulkkul` 두 줄을 옮기면 자리도 바뀌어요.
+
+<details>
+<summary>사이트 없이 직접 넣기</summary>
+
+프로필 레포(`아이디/아이디`)의 `README.md`에 두 줄을 넣어요.
 
 ```html
 <!-- kkulkkul:start -->
 <!-- kkulkkul:end -->
 ```
 
-**2.** `.github/workflows/kkulkkul.yml`을 만들어 붙여 넣어요.
+그다음 `.github/workflows/kkulkkul.yml`을 만들어 붙여 넣으면 저절로 실행돼요.
 
 ```yaml
 name: 꿀꿀커밋
 on:
   schedule: [{ cron: '17 */3 * * *' }]
-  push: { paths: [pigs.yml] }
+  push: { paths: [pigs.yml, .github/workflows/kkulkkul.yml] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: kkulkkul
@@ -45,7 +50,7 @@ jobs:
       - uses: ryusuye0n/kkulkkul-commit@main
 ```
 
-**3.** **Actions → 꿀꿀커밋 → Run workflow**를 누르면 끝!
+</details>
 
 ### 그러면 뭐가 나와요?
 

@@ -24,6 +24,7 @@
 | Redirect on update | 켜기 |
 | Webhook → Active | 끄기 |
 | Repository permissions → Contents | Read and write |
+| Repository permissions → Workflows | Read and write (처음 설치할 때 워크플로 파일을 넣습니다) |
 | Where can this GitHub App be installed? | Any account |
 
 만든 뒤 **Generate a new client secret**을 누릅니다. 비밀 키는 한 번만 보이고, 어디에도 커밋하면 안 됩니다.
